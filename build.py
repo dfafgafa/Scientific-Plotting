@@ -11,8 +11,9 @@ assert page.count('</script>') == 1
 (root / 'index.html').write_bytes(page.encode('utf-8'))
 with ZipFile(root / 'Scientific-Plotting.zip','w', ZIP_DEFLATED) as z:
     z.writestr('index.html',page)
-    if (root / 'README.md').exists():
-        z.writestr('README.md',load('README.md'))
+    for readme in ('README.md', 'README.zh-CN.md'):
+        if (root / readme).exists():
+            z.writestr(readme, load(readme))
     if (root / 'preview.png').exists():
         z.write(root / 'preview.png','preview.png')
 
