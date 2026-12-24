@@ -17,8 +17,9 @@ Scientific Plotting is an offline browser app for turning spectra and tabular me
 
 ## Import and edit data
 
-- Import pasted tables, CSV, TSV, the first worksheet of an XLSX file, or supported instrument text exports such as ASC, DPT, and XYE. XLSX import reads stored cell values.
-- Auto-detection can identify common spectral column pairs and group series with matching X grids. Check the detected range, units, and column assignments before plotting. You can disable auto-detection and map columns manually.
+- Import pasted tables, CSV, TSV, TXT, XLSX, ASC, DPT, XYE, XY, and text DAT files. For XLSX, choose a worksheet by name. The app reads stored cell values. Binary DAT files require a text export from the instrument software.
+- Preview the first rows with their line numbers before mapping X and Y. Choose tab, comma, semicolon, or whitespace as the delimiter, and enter the starting line. If that line contains column names, keep **First row has headers** checked. These manual settings take precedence over instrument detection.
+- Automatic instrument detection can identify common spectral column pairs and group series with matching X grids. Review detected regions, units, and column assignments before plotting.
 - Adjust axis limits, tick spacing, line width, markers, error bars, and figure dimensions. Automatic Y limits follow the visible X range. Recognized wavenumber axes default to a descending scale.
 - Common Chinese column headers have built-in English translations. Review any placeholder labels such as **Sample 1** in **Figure labels** before exporting. The original values and headers remain in the project.
 

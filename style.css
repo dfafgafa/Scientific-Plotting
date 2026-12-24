@@ -162,3 +162,15 @@ html[lang=en] #tabs button{padding-inline:3px}
  html[lang=en] #toolbar button{padding-inline:4px}
  #toolbar{padding-inline:5px}#toolbar .group{padding:2px}
 }
+
+.import-options{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;align-items:flex-end}
+.import-options>label{flex:1 1 138px}
+#rawData{margin:10px 0;color:var(--muted);font-size:13px}
+#rawData summary{cursor:pointer}
+#rawData textarea{height:118px;margin:5px 0}
+#importPreview:empty{display:none}
+#importPreview{margin:10px 0 5px;color:var(--muted);font-size:12px}
+.import-grid{overflow:auto;max-height:158px;border:1px solid var(--line);border-radius:6px;margin:4px 0}
+.import-grid table{width:100%;border-collapse:collapse;text-align:left}
+.import-grid td,.import-grid th{padding:3px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.import-grid th{background:var(--wash);font-weight:600}

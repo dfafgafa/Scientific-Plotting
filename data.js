@@ -13,24 +13,76 @@ function asNumber(s){
  if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return null;
  let v=Number(s);return Number.isFinite(v)&&Math.abs(v)<=1e100&&(v===0||Math.abs(v)>=1e-100)?v:null
 }
-function parse(input,first){
- const lines=input.replace(/^\uFEFF/,'').replace(/[\r\n]+$/,'').split(/\r\n?|\n/);
- if(lines.length>20001||input.length>10000000)throw Error(tr('请缩减至 20,000 行、10 MB 以内。'));
- const sep=['\t',',',';'].find(x=>lines[0].includes(x));
- if(!sep)throw Error(tr('请导入至少两列，用制表符、逗号或分号分隔。'));
- let sheet=lines.map(s=>splitCSV(s,sep)),h=sheet[0];
- if(h.length<2||h.length>80||sheet.length*h.length>450000)throw Error(tr('需要 2–80 列，最多 45 万个单元格。'));
- if(first)sheet.shift();
- h=h.map((s,i)=>first&&s?s.slice(0,90):tr('列 ')+(i+1));
- if(!sheet.length)throw Error(tr('没有可用的数据行'));
- let bad=0;const r=sheet.map((row,i)=>{
-  if(row.length>h.length)throw Error(tr('第 ')+(i+(first?2:1))+tr(' 行列数超过表头，请检查分隔符。'));
-  return h.map((_,j)=>{let v=asNumber(row[j]||'');if(v===null)bad++;return v})
+const textDelimiters=[['auto','自动判断'],['tab','制表符'],['comma','逗号'],['semicolon','分号'],['space','空白字符']];
+const commentLine=/^\s*(?:[#%!]|\/\/)/;
+const separator={tab:'\t',comma:',',semicolon:';'};
+const inputLines=input=>input.replace(/^\uFEFF/,'').replace(/[\r\n]+$/,'').split(/\r\n?|\n/);
+function splitDataLine(line,key){
+ if(key!=='space')return splitCSV(line,separator[key]);
+ // Spaces and tabs can be mixed in instrument text exports.
+ return (line.trim().match(/"(?:[^"]|"")*"|\S+/g)||[]).map(v=>v.replace(/^"((?:[^"]|"")*)"$/,(m,s)=>s.replaceAll('""','"')))
+}
+function detectTextLayout(lines,key='auto',offset=0){
+ const keys=key==='auto'?['tab','comma','semicolon','space']:[key];
+ let best=null;
+ for(const kind of keys){
+  const check=line=>{try{return splitDataLine(line,kind)}catch{return []}};
+  let hits=0,first=-1,wide=0;
+  for(let i=offset;i<Math.min(lines.length,offset+2000);i++){
+   if(commentLine.test(lines[i]))continue;
+   const row=check(lines[i]);
+   if(row.filter(v=>asNumber(v)!==null).length<2)continue;
+   if(first<0)first=i;
+   hits++;wide+=Math.min(80,row.length)
+  }
+  const score=hits?hits*100+wide/hits:check(lines[offset]||'').length;
+  if(!best||score>best.score)best={kind,first,score}
+ }
+ const start=best.first<0?offset:best.first;
+ let header=false;const headerAt=start-1;
+ if(headerAt>=offset&&!commentLine.test(lines[headerAt])){
+  const a=splitDataLine(lines[start],best.kind);
+  let b=[];
+  try{b=splitDataLine(lines[headerAt],best.kind)}catch{}
+  header=a.length===b.length&&b.some(v=>v&&/[^\d+\-.eE\s]/.test(v));
+ }
+ return {kind:best.kind,start:header?headerAt:start,header}
+}
+function parse(input,first,key='auto',start=1,allowComments=false){
+ const lines=inputLines(input);
+ if(input.length>10000000||lines.length>25000)throw Error(tr('请缩减至 20,000 行、10 MB 以内。'));
+ if(!Number.isInteger(start)||start<1||start>lines.length)throw Error(tr('起始行不在文件范围内。'));
+ const offset=start-1;
+ const kind=key==='auto'?detectTextLayout(lines,'auto',offset).kind:key;
+ const rows=[];
+ for(let i=offset;i<lines.length;i++){
+  if(allowComments&&commentLine.test(lines[i]))continue;
+  if(!lines[i].trim()&&!lines[i].includes(separator[kind]||'\t'))continue;
+  rows.push({values:splitDataLine(lines[i],kind),line:i+1})
+ }
+ const width=rows[0]?.values.length||0;
+ if(width<2)throw Error(tr('至少需要两列。请核对分隔符和起始行。'));
+ if(width>80||rows.length*width>450000)throw Error(tr('需要 2–80 列，最多 45 万个单元格。'));
+ const h=rows[0].values.map((s,i)=>first&&s?s.slice(0,90):tr('列 ')+(i+1));
+ if(first)rows.shift();
+ if(rows.length>20000)throw Error(tr('请缩减至 20,000 行、10 MB 以内。'));
+ if(!rows.length)throw Error(tr('没有可用的数据行'));
+ let bad=0;const r=rows.map(({values,line})=>{
+  if(values.length>width)throw Error(tr('第 ')+line+tr(' 行列数超过表头，请检查分隔符。'));
+  return h.map((_,j)=>{const v=asNumber(values[j]||'');if(v===null)bad++;return v})
  });
  return {d:{h,r},bad}
 }
-// Read the first XLSX worksheet locally. Formulas are never evaluated.
-async function xlsx(buf){
+function decodeDataText(raw){
+ const bytes=new Uint8Array(raw);
+ if(bytes[0]===0xff&&bytes[1]===0xfe)return new TextDecoder('utf-16le').decode(raw);
+ if(bytes[0]===0xfe&&bytes[1]===0xff)return new TextDecoder('utf-16be').decode(raw);
+ if(bytes.includes(0))throw Error(tr('此文件似乎是二进制格式，请从仪器软件导出文本数据。'));
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(raw)}
+ catch{return new TextDecoder('gb18030').decode(raw)}
+}
+// Workbooks and selected worksheets are read locally. Formulas are never evaluated.
+async function openWorkbook(buf){
  const dv=new DataView(buf),u16=i=>dv.getUint16(i,true),u32=i=>dv.getUint32(i,true);
  let end=buf.byteLength-22;
  while(end>Math.max(0,buf.byteLength-66000)&&u32(end)!==0x06054b50)end--;
@@ -55,50 +107,159 @@ async function xlsx(buf){
   return doc
  }
  const nodes=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
- const sheet=nodes(await xml('xl/workbook.xml'),'sheet')[0],rid=sheet.getAttribute('r:id')||Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
- const target=nodes(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(r=>r.getAttribute('Id')===rid)?.getAttribute('Target');
- if(!target)throw Error(tr('无法定位首张工作表。'));
- const sheetPath=target.startsWith('/')?target.slice(1):'xl/'+target;
- const strings=files.has('xl/sharedStrings.xml')?nodes(await xml('xl/sharedStrings.xml'),'si').map(s=>s.textContent):[];
- const rows=[];let width=0;
- for(const row of nodes(await xml(sheetPath),'row')){
-  const cells=[];
-  for(const c of nodes(row,'c')){
-   const ref=c.getAttribute('r')||'',type=c.getAttribute('t');
-   const col=(ref.match(/^[A-Z]+/)?.[0]||'').split('').reduce((n,v)=>n*26+v.charCodeAt(0)-64,0)-1;
-   let s=nodes(c,'v')[0]?.textContent||'';if(type==='s')s=strings[+s]||'';if(type==='inlineStr')s=c.textContent;
-   if(s==='')continue;
-   if(col<0||col>=80)throw Error(tr('请把数据放在前 80 列内，或复制区域粘贴。'));
-   cells[col]=s.replace(/[\r\n\t]/g,' ').replaceAll('"','”');width=Math.max(width,col+1)
+ const relationships=nodes(await xml('xl/_rels/workbook.xml.rels'),'Relationship');
+ const sheets=nodes(await xml('xl/workbook.xml'),'sheet').flatMap(sheet=>{
+  const rid=sheet.getAttribute('r:id')||Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
+  const rel=relationships.find(r=>r.getAttribute('Id')===rid);
+  if(!rel?.getAttribute('Type')?.endsWith('/worksheet')||rel.getAttribute('TargetMode')==='External')return [];
+  const target=rel.getAttribute('Target');
+  if(!target)return [];
+  const path=new URL(target,'https://workbook.invalid/xl/workbook.xml');
+  if(path.origin!=='https://workbook.invalid')return [];
+  return [{name:sheet.getAttribute('name')||'Sheet',path:decodeURIComponent(path.pathname.slice(1))}]
+ });
+ if(!sheets.length)throw Error(tr('工作簿中没有可读的工作表。'));
+ let sharedStrings;
+ async function readSheet(index){
+  const sheet=sheets[index];
+  if(!sheet)throw Error(tr('工作簿中没有可读的工作表。'));
+  sharedStrings??=files.has('xl/sharedStrings.xml')?xml('xl/sharedStrings.xml').then(doc=>nodes(doc,'si').map(s=>s.textContent)):Promise.resolve([]);
+  const strings=await sharedStrings;
+  const sheetPath=sheet.path;
+  const rows=[];let width=0;
+  for(const row of nodes(await xml(sheetPath),'row')){
+   const cells=[];
+   for(const c of nodes(row,'c')){
+    const ref=c.getAttribute('r')||'',type=c.getAttribute('t');
+    const col=(ref.match(/^[A-Z]+/)?.[0]||'').split('').reduce((n,v)=>n*26+v.charCodeAt(0)-64,0)-1;
+    let s=nodes(c,'v')[0]?.textContent||'';if(type==='s')s=strings[+s]||'';if(type==='inlineStr')s=c.textContent;
+    if(s==='')continue;
+    if(col<0||col>=80)throw Error(tr('请把数据放在前 80 列内，或复制区域粘贴。'));
+    cells[col]=s.replace(/[\r\n\t]/g,' ');width=Math.max(width,col+1)
+   }
+   const idx=Number(row.getAttribute('r')||rows.length+1);
+   if(!Number.isInteger(idx)||idx<=rows.length||idx>20001||idx*width>450000)throw Error(tr('工作表太大，请复制目标区域。'));
+   while(rows.length<idx-1)rows.push([]);rows.push(cells)
   }
-  if(!cells.length&&!rows.length)continue;
-  const idx=+row.getAttribute('r')||rows.length+1;
-  if(idx>20001||idx*width>450000)throw Error(tr('工作表太大，请复制目标区域。'));
-  while(rows.length<idx-1)rows.push([]);rows.push(cells)
+  if(rows.length*width>450000)throw Error(tr('工作表太大，请复制目标区域。'));
+  const textCell=value=>'"'+value.replaceAll('"','""')+'"';
+  return rows.map(row=>Array.from({length:width},(_,i)=>row[i]===undefined?'':textCell(row[i])).join('\t')).join('\n')
  }
- while(rows.length&&!rows[0].length)rows.shift();
- return rows.map(row=>Array.from({length:width},(_,i)=>row[i]||'').join('\t')).join('\n')
+ return {sheets,readSheet}
 }
 function importDialog(){
- dialog(tr('导入数据'),'<p>'+tr('支持 Excel 首表、CSV、TSV、TXT、ASC、DPT、XYE 和粘贴。按仪器表头、单位和数值区定位曲线。可关闭自动识别，手动指定列。')+'</p><div class="row"><button id="browse">'+tr('打开 表格或光谱文件')+'</button><input hidden id="local" type="file" accept=".csv,.tsv,.txt,.xlsx,.asc,.dpt,.xye"><label class="check"><input type="checkbox" id="first" checked>'+tr('第一行是列名')+'</label><label class="check"><input type="checkbox" id="smart" checked>'+tr('自动识别')+'</label></div><textarea id="paste" spellcheck="false" aria-label="'+tr('表格数据')+'" placeholder="'+tr('在此粘贴数据')+'"></textarea><div class="row"><small id="desc">'+tr('XLSX 读取首张表及已保存的公式值。不会执行公式。')+'</small><button class="link" id="current">'+tr('载入当前表格')+'</button></div><div class="end"><button class="primary" id="next">'+tr('下一步 · 设置数据列')+'</button></div>');
- let name='粘贴数据';
- const t=$('paste');
+ const ctrl=(key,label,html,attrs='')=>'<label '+attrs+' for="'+key+'">'+tr(label)+html+'</label>';
+ const choose='<div class="row"><button id="browse">'+tr('打开 表格或光谱文件')+'</button><input hidden id="local" type="file" accept=".csv,.tsv,.txt,.xlsx,.asc,.dpt,.xye,.xy,.dat">'+
+ '<button class="link" id="current">'+tr('载入当前表格')+'</button></div>';
+ const options='<div class="import-options" id="importOptions">'+ctrl('sheetChoice','工作表','<select id="sheetChoice"></select>','id="sheetControl" hidden') +
+  ctrl('delimiter','分隔符','<select id="delimiter">'+opt(textDelimiters.map(([key,label])=>[key,tr(label)]),'auto')+'</select>')+
+  ctrl('startRow','起始行（含表头）','<input id="startRow" type="number" min="1" step="1" inputmode="numeric" placeholder="'+tr('自动')+'">')+'</div>'+
+  '<div class="row"><label class="check"><input type="checkbox" id="first" checked>'+tr('第一行是列名')+'</label><label class="check"><input type="checkbox" id="smart" checked>'+tr('自动识别')+'</label></div>';
+ dialog(tr('导入数据'),'<p>'+tr('可导入 XLSX、CSV、TSV、TXT、ASC、DPT、XYE、XY 和文本 DAT，也可粘贴数据。')+'</p>'+choose+options+
+ '<details id="rawData" open><summary>'+tr('原始文本 / 粘贴数据')+'</summary><textarea id="paste" spellcheck="false" aria-label="'+tr('表格数据')+'" placeholder="'+tr('在此粘贴数据')+'"></textarea></details>'+
+ '<div id="importPreview" aria-label="'+tr('数据预览')+'"></div><small id="desc"></small>'+
+ '<div class="end"><button class="primary" id="next">'+tr('下一步 · 设置数据列')+'</button></div>');
+ const t=$('paste'),choice=$('sheetChoice'),startBox=$('startRow'),sepBox=$('delimiter'),headers=$('first'),smart=$('smart'),next=$('next');
+ let filename='粘贴数据',book=null,sheetName='',job=0,previewTimer,busy=false;
+ function setBusy(value){busy=value;next.disabled=value;choice.disabled=value}
+ const active=()=>t.isConnected&&$('modal').open;
+ function usePlainText(){return /\.(?:xy|dat)$/i.test(filename)}
+ function optionsFor(){
+  const lines=inputLines(t.value),manualStart=startBox.value!=='';
+  const row=manualStart?startBox.valueAsNumber:1;
+  const valid=!startBox.validity.badInput&&Number.isInteger(row)&&row>=1&&row<=lines.length;
+  const layout=detectTextLayout(lines,sepBox.value,valid?row-1:0);
+  const manual=manualStart||sepBox.value!=='auto';
+  const first=manualStart?row:layout.start+1;
+  return {lines,layout,first,valid,manual}
+ }
+ function preview(){
+  if(!active())return;
+  const dest=$('importPreview');
+  if(!t.value.trim()){dest.replaceChildren();startBox.placeholder=tr('自动');return}
+  const {lines,layout,first,valid}=optionsFor();
+  if(!valid){dest.textContent=tr('起始行不在文件范围内。');return}
+  startBox.placeholder=String(layout.start+1);
+  const rows=lines.slice(first-1,first+6).map((line,j)=>{
+   let values;
+   try{values=splitDataLine(line,layout.kind)}catch{values=[line]}
+   return '<tr><th scope="row">'+(first+j)+'</th>'+values.slice(0,10).map(v=>'<td>'+esc(v.slice(0,100))+'</td>').join('')+(values.length>10?'<td>…</td>':'')+'</tr>'
+  }).join('');
+  const detected=textDelimiters.find(([k])=>k===layout.kind)?.[1];
+  dest.innerHTML='<div class="row"><b>'+tr('数据预览')+'</b><small>'+tr(detected)+' · '+tr('起始行 ')+first+'</small></div><div class="import-grid"><table aria-label="'+tr('数据预览')+'">'+rows+'</table></div>'
+ }
+ function changePreview(){clearTimeout(previewTimer);previewTimer=setTimeout(preview,120)}
+ function put(body,showRaw){
+  t.value=body;startBox.value='';sepBox.value='auto';
+  const auto=detectTextLayout(inputLines(body),sepBox.value);
+  headers.checked=auto.header||auto.start===0&&splitDataLine(inputLines(body)[0],auto.kind).some(v=>v&&asNumber(v)===null);
+  smart.checked=!usePlainText();
+  $('rawData').open=showRaw;
+  $('err').textContent='';
+  preview()
+ }
+ function selectWorkbook(value){
+  book=value;const hidden=!value;
+  $('sheetControl').hidden=choice.hidden=hidden;choice.innerHTML=hidden?'':opt(book.sheets.map(({name},i)=>[i,name]),0)
+ }
+ async function readSelected(current){
+  const index=Number(choice.value),selected=book.sheets[index];
+  sheetName=selected.name;
+  // Clear the previous sheet before beginning the read. Failed sheets cannot reuse stale rows.
+  t.value='';preview();
+  const body=await book.readSheet(index);
+  if(active()&&job===current){put(body,false);$('desc').textContent=filename+' · '+sheetName+' · '+tr('XLSX 读取已保存的单元格值，不执行公式。')}
+ }
  t.focus();$('browse').onclick=()=>$('local').click();
- $('current').onclick=()=>{t.value=[d.h,...d.r].map(row=>row.join('\t')).join('\n');$('first').checked=true;name=m.source};
- $('local').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
-  try{
-   if(f.size>10e6)throw Error(tr('文件超过 10 MB，请选取部分数据。'));
-   const raw=await f.arrayBuffer();
-   let body;
-   if(/\.xlsx$/i.test(f.name))body=await xlsx(raw);
-   else {try{body=new TextDecoder('utf8',{fatal:true}).decode(raw)}catch{body=new TextDecoder('gb18030').decode(raw)}}
-   t.value=body;name=f.name.slice(0,120);$('desc').textContent=name;
-   const sample=body.split(/\r?\n/)[0].split(/[\t,;]/);
-   $('first').checked=!sample.every(x=>asNumber(x.trim())!==null);$('err').textContent=''
-  }catch(ex){error(ex)}finally{e.target.value=''}
+ for(const control of [t,startBox,sepBox,headers,smart])control.addEventListener('input',changePreview);
+ t.addEventListener('input',()=>{
+  if(book){job++;selectWorkbook(null);sheetName='';setBusy(false)}
+  if(!t.value.trim())$('err').textContent=''
+ });
+ $('current').onclick=()=>{
+  job++;selectWorkbook(null);sheetName='';filename=m.source;setBusy(false);
+  put([d.h,...d.r].map(row=>row.map(v=>v===null?'':'"'+String(v).replaceAll('"','""')+'"').join('\t')).join('\n'),true);
+  headers.checked=true;smart.checked=false;$('desc').textContent=sourceDisplayName()
  };
- $('next').onclick=()=>{try{if($('smart').checked){const g=spectroscopy(t.value,name,$('first').checked);if(g.length)return showScan(g,name)}const data=parse(t.value,$('first').checked);mapDialog(data.d,name,true,data.bad)}catch(e){error(e)}}
+ $('local').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const current=++job;
+  selectWorkbook(null);sheetName='';filename=file.name.slice(0,120);
+  t.value='';$('desc').textContent=filename;$('err').textContent='';preview();setBusy(true);
+  try{
+   if(file.size>10000000)throw Error(tr('文件超过 10 MB，请选取部分数据。'));
+   const raw=await file.arrayBuffer();
+   if(!active()||job!==current)return;
+   if(/\.xlsx$/i.test(filename)){
+    const opened=await openWorkbook(raw);
+    if(!active()||job!==current)return;
+    selectWorkbook(opened);await readSelected(current)
+   }else put(decodeDataText(raw),false)
+  }catch(ex){if(active()&&job===current)error(ex)}
+  finally{e.target.value='';if(active()&&job===current)setBusy(false)}
+ };
+ choice.onchange=async()=>{
+  const current=++job;
+  setBusy(true);$('err').textContent='';
+  try{await readSelected(current)}
+  catch(ex){if(active()&&job===current)error(ex)}
+  finally{if(active()&&job===current)setBusy(false)}
+ };
+ next.onclick=()=>{
+  if(busy)return;
+  try{
+   const {first,layout,valid,manual}=optionsFor();
+   if(!valid)throw Error(tr('起始行不在文件范围内。'));
+   const name=sheetName?filename+' · '+sheetName:filename;
+   // Instrument detection is preserved unless the user explicitly chooses a layout.
+   if(smart.checked&&!manual){
+    const scans=spectroscopy(t.value,filename,headers.checked);
+    if(scans.length)return showScan(scans,name)
+   }
+   const data=parse(t.value,headers.checked,layout.kind,first,usePlainText());
+   mapDialog(data.d,name,true,data.bad)
+  }catch(e){error(e)}
+ }
 }
 function mapDialog(data=d,name=m.source,fresh=false,bad=0,scan=null){
  let cols=data.h.map((v,k)=>[k,(k+1)+' · '+v]),x=fresh?0:m.x;
@@ -132,7 +293,7 @@ function mapDialog(data=d,name=m.source,fresh=false,bad=0,scan=null){
       if(m.series[i])s.color=prev.color
      })
     }
-    m={...f,source:name,name:name.replace(/\.[^.]+$/,'')||tr('新图形')};d=data;focusNote=-1
+    m={...f,source:name,name:name.replace(/\.[a-z0-9]+(?= · |$)/i,'')||tr('新图形')};d=data;focusNote=-1
    }
    if(diff){m.a=ax(data.h[x]);m.a.reverse=isWaveNumber(m.a.title)}
    if(diff||m.b.title==='Y'||m.series.length===1&&m.b.title===m.series[0].name)m.b=ax(arr.length===1?arr[0].name:'Y');

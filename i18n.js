@@ -1,5 +1,23 @@
 // UI strings only. Never translate the DOM of a plot or the contents of a data file.
 const englishUI = {
+ "自动判断": "Auto-detect",
+ "制表符": "Tab",
+ "逗号": "Comma",
+ "分号": "Semicolon",
+ "空白字符": "Whitespace",
+ "起始行不在文件范围内。": "The starting row is outside the file.",
+ "至少需要两列。请核对分隔符和起始行。": "Provide at least two columns. Check the delimiter and starting row.",
+ "此文件似乎是二进制格式，请从仪器软件导出文本数据。": "This appears to be a binary file. Export text data from the instrument software first.",
+ "工作簿中没有可读的工作表。": "This workbook contains no readable worksheets.",
+ "工作表": "Worksheet",
+ "分隔符": "Delimiter",
+ "起始行（含表头）": "Starting row (including header)",
+ "可导入 XLSX、CSV、TSV、TXT、ASC、DPT、XYE、XY 和文本 DAT，也可粘贴数据。": "Import XLSX, CSV, TSV, TXT, ASC, DPT, XYE, XY, or text DAT files, or paste data.",
+ "原始文本 / 粘贴数据": "Raw text / Paste data",
+ "数据预览": "Data preview",
+ "起始行 ": "Starting row ",
+ "XLSX 读取已保存的单元格值，不执行公式。": "XLSX reads saved cell values without evaluating formulas.",
+
  "显示样品标签": "Show sample labels",
  "文件过大": "File too large.",
  "文件超过 25,000 行，请先选取数据区。": "Over 25,000 lines. Select the data region first.",
