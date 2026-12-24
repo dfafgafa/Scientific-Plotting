@@ -1,0 +1,2301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Scientific Plotting</title>
+<style>:root{--line:#e1e5ec;--ink:#18243b;--muted:#627087;--blue:#354fc7;--ice:#edf1ff;--wash:#f5f7fa}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.55 "Times New Roman","Microsoft YaHei",serif;background:white}
+button,select,input,textarea{font:inherit;color:inherit;border:1px solid #d9dfe8;border-radius:7px;background:white;min-width:0}
+button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .14s,color .14s}
+button svg{flex-shrink:0}
+button:disabled{opacity:.38;cursor:default}
+button:hover:enabled,.link:hover{background:var(--ice);color:var(--blue);border-color:#c8d2ff}
+button.primary{color:white;background:var(--blue);border-color:var(--blue)}
+button.primary:hover:enabled{background:#223cab;color:white}
+button.ghost,button.link{border:0;background:none}
+button.link{font-size:12px;color:var(--blue);padding:4px}
+button.flat{background:var(--wash);width:100%;border:none;font-size:12px}
+button.icon{width:32px;height:34px;padding:6px}
+:focus-visible{outline:2px solid #6081ff;outline-offset:1px}
+header,.row,.brand,.group,.inline{display:flex;align-items:center;gap:8px}
+header{height:67px;border-bottom:1px solid var(--line);padding:0 20px;gap:6px}
+.brand{font-size:18px;letter-spacing:.02em;font-weight:700;white-space:nowrap}
+.brand b{color:var(--blue);font-weight:700}
+header input{width:clamp(122px,22vw,390px);border:none;background:var(--wash);margin-left:20px;font-size:14px}
+.divider{width:1px;height:23px;background:var(--line);margin:0 4px}
+.grow,.fill{flex:1}
+.row{justify-content:space-between}
+h2,h3,p{margin:0}
+h2{font-size:14px;line-height:26px;font-weight:650}
+h3{font-size:18px}
+h2 span{color:var(--muted);font-size:12px;font-weight:400}
+.workspace{display:grid;grid-template-columns:clamp(218px,18vw,288px) minmax(0,1fr) clamp(274px,22vw,340px);height:calc(100dvh - 67px)}
+aside{min-height:0;overflow:auto;scrollbar-width:thin;padding:18px}
+#left{display:flex;flex-direction:column;border-right:1px solid var(--line)}
+#left>*{flex-shrink:0}
+.hr{margin:19px 0 15px;border-bottom:1px solid var(--line)}
+.import{width:100%;margin:12px 0 9px;padding:10px;color:var(--blue);border:1px dashed #c0c9f4;background:#f6f8ff}
+#meta,.sub,small,p,#status,.local{color:var(--muted);font-size:12px;line-height:1.7}
+#meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#preview{margin:8px 0;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font:12px/1.3 "Times New Roman","Microsoft YaHei",serif;font-variant-numeric:tabular-nums}
+th,td{padding:6px 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--line);border-width:0 1px 1px 0}
+td:last-child,th:last-child{border-right:0}
+tr:last-child td{border-bottom:0}
+th{background:var(--wash);color:var(--muted);font-weight:600}
+#series{display:grid;gap:4px;margin-top:8px}
+.series{display:flex;align-items:center;border-radius:8px;padding:4px;gap:3px}
+.series.active,.active{background:var(--ice);color:var(--blue)}
+.series button{padding:5px 4px;min-width:0;overflow:hidden;background:none;border:0}
+.series button:first-child{flex:1;justify-content:flex-start}
+.series button span{overflow:hidden;text-overflow:ellipsis}
+.series.mute{opacity:.55}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:9px 0}
+.presets button{flex-direction:column;padding:7px 0 4px;gap:2px;font-size:12px}
+.presets button.active{border-color:#8ca1fa}
+.presets svg{width:46px;height:30px}
+.local{font-size:12px;margin:20px 0 0}
+.local i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#339b83;margin-right:5px}
+main{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;background-color:#edf0f5;background-image:radial-gradient(#d8dee8 0.8px,transparent .9px);background-size:16px 16px}
+#toolbar{padding:14px 17px 7px;flex-wrap:wrap}
+.fitActions{display:flex;gap:5px;margin-top:7px}.fitActions button{padding:6px 3px;flex:1;font-size:12px}
+.fitRun{margin:10px 0;width:100%;justify-content:center}.topgap{margin-top:10px}
+.results{background:#f1f6fc;border:1px solid #dfe7f9;border-radius:10px;margin:3px 0 10px;padding:10px;font-size:13px;color:#173764;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.results strong,.results small{display:block}.results div{margin:7px 0;font-family:"Times New Roman",serif;font-size:14px;line-height:1.35}
+.results svg{width:100%;margin:6px 0;background:white;border:1px solid #dde6ed}.fitWarn{color:#a65112;margin:4px 0 10px}
+.rangeBox{position:absolute;pointer-events:none;background:#4675c628;border-left:1px solid #3363cc;border-right:1px solid #3363cc}
+#panel p{margin-top:6px}#panel button.danger{margin-top:8px}
+
+.group{gap:0;background:white;border:1px solid var(--line);box-shadow:0 2px 4px #24335907;border-radius:9px;padding:3px}
+.group button{border:none;border-radius:6px;font-size:12px;padding:6px 9px}
+button.chosen{background:var(--ice);color:var(--blue)}
+#stage{display:flex;overflow:auto;flex:1;padding:18px;scrollbar-width:thin}
+#sheet{flex-shrink:0;position:relative;margin:auto;box-shadow:0 5px 19px #25324d16,0 1px 4px #081e370d;border-radius:1px;background:white;touch-action:none;user-select:none;outline:none}
+#sheet svg{display:block;width:100%;height:auto;overflow:visible}
+#sheet [data-kind]{cursor:pointer}
+#sheet [data-drag]{cursor:move}
+#sheet [data-drag]:hover text,#sheet [data-kind=axis]:hover text{fill:#345fd7}
+#sheet.adding *{cursor:crosshair!important}
+#status{padding:9px 15px;font-size:12px;background:#ffffffcf;border-top:1px solid var(--line);flex-wrap:wrap}
+#alert{font-size:13px;margin:4px 16px 0;background:#fff3db;color:#94520c;padding:8px 12px;border-radius:6px}
+#right{border-left:1px solid var(--line);padding:0}
+nav{display:flex;background:white;position:sticky;top:0;z-index:2;padding:0 10px;border-bottom:1px solid var(--line)}
+nav button{flex:1;border-radius:0;border:none;padding:16px 0;background:none;color:var(--muted);border-bottom:2px solid transparent}
+nav button.active{background:none;font-weight:bold;border-bottom-color:var(--blue)}
+#panel{padding:16px 18px 26px}
+#panel h2{margin:0 0 10px}
+#panel h2.row .link{font-weight:400}
+fieldset{border:none;padding:0;margin:0;min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:11px 0;align-items:end}
+.fields>*{min-width:0}
+label{color:#516077;font-size:12px;display:block}
+input:not([type=checkbox]),select{padding:7px 8px;line-height:18px;height:35px}
+label input:not([type=checkbox]),label select{width:100%;display:block;margin-top:4px;font-size:13px;color:var(--ink)}
+select,input[type=color]{cursor:pointer}
+input[type=color]:not([type=checkbox]){padding:2px}
+input[type=checkbox]{accent-color:var(--blue);width:15px;height:15px;margin:0}
+.check{display:flex;align-items:center;gap:7px;cursor:pointer;min-height:28px;font-size:13px}
+.swatches{display:flex;justify-content:space-between;gap:5px;margin:8px 0 15px}
+.swatches button{border:2px solid white;outline:1px solid #d9dfe8;background:var(--swatch);padding:0;width:23px;height:23px;border-radius:50%}
+.swatches button.active,.swatches button:hover:enabled{background:var(--swatch);outline:2px solid var(--swatch);border:2px solid white}
+.segments{display:flex;border-radius:8px;background:var(--wash);padding:3px;gap:2px;margin:10px 0 15px}
+.segments button{flex:1;border:none;background:none;padding:6px;font-size:12px}
+.segments button.active{background:white;box-shadow:0 1px 4px #18243b18}
+.danger{color:#b23444}
+dialog{width:min(650px,94vw);max-height:90vh;border:0;border-radius:16px;box-shadow:0 18px 120px #0c193c40;padding:22px 25px;color:var(--ink)}
+dialog::backdrop{background:#111e3e55}
+dialog p{font-size:13px;margin:8px 0 12px}
+dialog textarea{display:block;width:100%;height:202px;padding:12px;white-space:pre;resize:vertical;tab-size:13;font:13px/1.65 "Times New Roman","Microsoft YaHei",serif;background:#f8fafc;margin:12px 0}
+dialog .row{flex-wrap:wrap}
+dialog .hr{margin:13px 0}
+.end{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+#err{color:#a04214;font-size:13px;margin-top:8px}
+.detect{background:#edf6f4;border:1px solid #cce6de;padding:12px 14px;border-radius:9px;font-size:13px;line-height:1.65}.detect select{margin-bottom:10px}.detect .row{justify-content:flex-start;flex-wrap:wrap;gap:12px;margin:5px 0 0}#mapping{max-height:32vh;overflow:auto}
+#mapping .row{padding:7px;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+#mapping .check{max-width:54%;overflow-wrap:anywhere}
+#mapping select{max-width:44%}
+#toast{position:fixed;bottom:42px;left:50%;transform:translateX(-50%);background:#152336;color:white;border-radius:10px;padding:12px 18px;max-width:90%;z-index:9;box-shadow:0 3px 12px #21384f30}
+.specresult{font-size:13px;border:1px solid #d5dffd;background:#f3f6ff;border-radius:9px;padding:12px}
+dialog a{color:#354fc7;text-decoration:none}
+#journal{border:1px solid #d5dffd;margin:8px 0 4px}
+@media print{
+ html,body,main,.workspace,#stage,#sheet{background:none!important;overflow:visible!important;margin:0!important;padding:0!important;display:block!important;width:auto!important;height:auto!important;box-shadow:none!important}
+ header,aside,#toolbar,#status,#alert,#toast,dialog{display:none!important}
+ #sheet svg{display:block!important;overflow:hidden!important}
+}
+[hidden]{display:none!important}
+@media(max-width:1090px){.workspace{grid-template-columns:200px minmax(0,1fr) 257px}#left,#panel{padding:12px}header{padding:0 12px}header input{margin-left:4px;width:138px}.brand{font-size:16px}#toolbar{padding:10px 8px}.group button{padding:6px}#stage{padding:12px}#hint{font-size:11px}}
+@media(max-width:890px){header{height:auto;flex-wrap:wrap;padding:10px}.workspace{height:auto;grid-template-columns:1fr 1fr}main{grid-row:1;grid-column:1/-1;height:min(68vh,650px)}aside{overflow:visible}header button{padding:7px}.brand{font-size:16px}.divider{display:none}}
+@media(max-width:560px){.workspace{display:flex;flex-direction:column}main{height:63vh;order:-2}#right{order:-1}#toolbar{gap:2px}.group button{font-size:11px}#left{border-top:1px solid var(--line)}header input{flex:1;max-width:50%}header button svg{display:none}header button.icon svg{display:block}.grow{display:none}#hint{font-size:10px}.local{display:none}}
+
+/* Interface language is separate from figure typography. */
+#language{display:inline-flex;align-items:center;gap:2px;padding:3px;flex:none;border-radius:9px;border:1px solid var(--line);background:var(--wash);margin-left:8px}
+#language button{padding:4px 9px;background:transparent;border:1px solid transparent;border-radius:6px;font-size:13px;line-height:18px;color:var(--muted)}
+#language button[aria-pressed=true]{color:var(--blue);background:white;border-color:#dce2f5;font-weight:700;box-shadow:0 1px 2px #273c7310}
+#language button:hover{color:var(--blue)}
+#labelTools{margin:6px 0 -7px;display:flex;justify-content:flex-end}
+#labels.pending,.labelRow em,#reviewLabels{color:#935004;background:#fff3db;border-radius:5px;padding:3px 7px;font-style:normal;font-size:12px}
+.labelRow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:12px;padding:7px 2px}
+.labelRow small{display:block;overflow-wrap:anywhere}
+#labelRows{max-height:48vh;overflow:auto;padding:0 6px 0 1px;margin-bottom:12px}
+#labelRows .labelRow{border-top:1px solid var(--line)}
+#labelRows input{margin:0;font-size:14px}
+:lang(en) .local{font-size:12px}
+html[lang=en] .segments button,html[lang=en] .fitActions button{padding-inline:3px}
+html[lang=en] .flat,html[lang=en] #content .fields button{white-space:normal;line-height:1.45}
+html[lang=en] #toolbar button{padding-inline:7px}
+html[lang=en] #toolbar{gap:5px}
+html[lang=en] #hint{font-size:11px}
+html[lang=en] #panel h2{font-size:15px}
+html[lang=en] #tabs button{padding-inline:3px}
+#filename{min-width:70px}
+@media (min-width:891px) and (max-width:1180px){
+ header{gap:3px;padding:0 10px}header .ghost:not(.icon),header>button{padding-inline:7px}
+ #language{margin-left:2px}#language button{padding-inline:6px}#filename{width:13vw;margin-left:5px}
+ #toolbar{padding-inline:7px}.group button{padding-inline:5px}#toolbar .group{padding:2px}
+}
+@media (min-width:891px) and (max-width:1010px){
+ header>button:not(.icon) svg,.divider{display:none}
+ html[lang=en] #toolbar button{padding-inline:4px}#toolbar .group button svg{width:13px}
+ #toolbar .group:first-child svg{display:none}
+}
+@media (max-width:890px){#language{margin-left:auto}header{gap:5px}}
+@media (max-width:560px){
+ #language{order:-1;margin-left:0}.brand{order:-2;margin-right:auto}header{justify-content:space-between}
+ #filename{min-width:115px}#language button{padding-inline:7px}#toolbar .group:first-child svg{display:none}
+ html[lang=en] #toolbar button{padding-inline:4px}
+ #toolbar{padding-inline:5px}#toolbar .group{padding:2px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#334ec9"/><path d="M5 25C10 25 10 10 15 10S21 26 25 26Q29 26 31 18" stroke="white" fill="none" stroke-width="2.6"/><circle cx="25.5" cy="10" r="3" fill="#acf1de"/></svg><span>Scientific <b>Plotting</b></span></div>
+<input id="filename" aria-label="项目名" title="修改项目名" maxlength="48">
+<div class="grow"></div>
+<div id="language" role="group" aria-label="界面语言" title="图内文字始终使用英文">
+<button type="button" data-lang="zh" lang="zh-CN" aria-pressed="true">中文</button>
+<button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+</div>
+<button class="ghost icon" id="undo" title="撤销 Ctrl+Z" aria-label="撤销" data-icon="undo"></button>
+<button class="ghost icon" id="redo" title="重做 Ctrl+Y" aria-label="重做" data-icon="redo"></button>
+<div class="divider"></div>
+<button class="ghost" id="open" data-icon="folder">打开项目</button>
+<button class="ghost" id="save" data-icon="save">保存项目</button>
+<button id="origin" data-icon="external">Origin</button>
+<button class="primary" id="export" data-icon="down">导出图片</button>
+<input type="file" id="project" accept=".json" hidden>
+</header>
+<div class="workspace">
+<aside id="left">
+<div class="row"><h2>数据源</h2><button class="link" id="samples">切换示例</button></div>
+<button class="import" id="import" data-icon="sheet">导入或粘贴数据</button>
+<div id="meta"></div>
+<div id="preview"></div>
+<button id="map" class="flat" data-icon="columns">设置 X、Y 和误差列</button>
+<div class="hr"></div>
+<div class="row"><h2>数据系列 <span id="total"></span></h2><button class="link" id="all">显示全部</button></div>
+<div id="series"></div>
+<div id="labelTools"><button class="link" id="labels">图内英文</button></div>
+<div class="hr"></div>
+<h2>图形样式</h2>
+<div class="presets" id="presets"></div>
+<button id="journal" class="import" data-icon="columns">期刊规格与检查</button>
+<p id="journalLabel"></p>
+<div class="fill"></div>
+<div class="local"><i></i> 离线运行 · 数据留在本机</div>
+</aside>
+<main>
+<div id="toolbar" class="row">
+<div class="group"><button id="select" class="chosen" data-icon="select">选择</button><button id="text" data-icon="type">标注</button></div><div class="group"><button id="runfit">自动拟合</button><button id="threeD">3D 瀑布图</button></div>
+<div class="group"><button id="minus" title="缩小" aria-label="缩小" data-icon="minus"></button><button id="fit" title="适应窗口">适应</button><button id="plus" title="放大" aria-label="放大" data-icon="plus"></button></div>
+</div>
+<div id="alert" role="alert" hidden></div>
+<div id="stage"><div id="sheet" lang="en" tabindex="0" aria-label="科研图，点击图中元素进行编辑"></div></div>
+<div id="status" class="row"><span id="size"></span><span id="hint">点击图形编辑 · 拖动图例或文字</span></div>
+</main>
+<aside id="right">
+<nav id="tabs"><button data-tab="curve">曲线</button><button data-tab="axis">坐标轴</button><button data-tab="font">文字</button><button data-tab="fit">拟合</button><button data-tab="page">画布</button></nav>
+<div id="panel"></div>
+</aside>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal"><div class="row"><h3 id="dt"></h3><button id="close" class="ghost icon" data-icon="close" aria-label="关闭"></button></div><div id="content"></div></dialog>
+<script>
+'use strict';
+// UI strings only. Never translate the DOM of a plot or the contents of a data file.
+const englishUI = {
+ "显示样品标签": "Show sample labels",
+ "文件过大": "File too large.",
+ "文件超过 25,000 行，请先选取数据区。": "Over 25,000 lines. Select the data region first.",
+ "列数过多，请按区域导入。": "Too many columns. Import a smaller region.",
+ " 行 × ": " rows × ",
+ " 条曲线": " curves",
+ "。有 ": ". Found ",
+ " 个 Abs 恰为 10，建议核对仪器量程，原值保留": " Abs values equal to 10. Check the instrument range. Original values are preserved.",
+ "第 ": "Row ",
+ " 行 · ": " · ",
+ " · 已逐点核对 X": " · All X values match",
+ "。后续非连续区未并入": ". Later blocks excluded",
+ "。第 ": ". Columns ",
+ " 列缺少配对表头，未选入": " lack paired headers and were excluded",
+ "。不同波长网格或单位分别列出": ". Different wavelength grids or units are listed separately",
+ "光谱 · ": "Spectra · ",
+ " 等 ": " and related series · ",
+ " 组": " groups",
+ " 列": " columns",
+ "激发": "Excitation",
+ "发射": "Emission",
+ " · 激发": " · Excitation",
+ " · 发射": " · Emission",
+ "配对原始列 ": "Paired columns ",
+ "，第 2–": ", rows 2–",
+ " 行。仅合并 X 逐点相同的列，请核对单位": ". Only identical X grids are merged. Verify units",
+ "。发现完全相同的 Y 列": ". Identical Y columns found",
+ "配对光谱": "Paired spectra",
+ " 行": " rows",
+ "横排数据 · 第 ": "Horizontal data · Row ",
+ "横排 · 第 ": "Horizontal · Rows ",
+ " 行，按列读取": " read by column",
+ "。与左侧 ": ". Compared with the ",
+ " nm 同序强度比对有 ": " nm intensity sequence on the left, there are ",
+ " 处差异，需核对批次与零浓度列": " differences. Check the batch and zero-concentration column",
+ "横排 · Stern–Volmer · 第 ": "Horizontal · Stern–Volmer · From column ",
+ " 列起": "",
+ " 行 · 本区比值与零浓度强度一致": " · Ratios match the zero-concentration intensity",
+ "列 ": "Column ",
+ " 列（待核对）": " (check column)",
+ " 行 · 原始第 ": " · Original columns ",
+ " · 红外，波数从高到低": " · IR, decreasing wavenumber",
+ " · 衍射强度，未指定误差列": " · Diffraction intensity, no error column selected",
+ " · 时间扫描": " · Time scan",
+ " · 荧光扫描": " · Fluorescence scan",
+ " · 请核对量纲": " · Verify units",
+ "数据区 · ": "Data block · ",
+ " · 第 ": " · From row ",
+ " 行起 · 第 ": ", column ",
+ "自动识别": "Auto-detect",
+ " 组 (": " group (",
+ "全选（最多 24 条）": "Select all (max. 24)",
+ "清空": "Clear",
+ "引号未闭合，请检查表格中是否含有换行单元格。": "Unclosed quote. Check for line breaks within cells.",
+ "请缩减至 20,000 行、10 MB 以内。": "Limit the table to 20,000 rows and 10 MB.",
+ "请导入至少两列，用制表符、逗号或分号分隔。": "Provide at least two columns separated by tabs, commas or semicolons.",
+ "需要 2–80 列，最多 45 万个单元格。": "Use 2–80 columns and no more than 450,000 cells.",
+ "没有可用的数据行": "No data rows found.",
+ " 行列数超过表头，请检查分隔符。": " has more columns than the header. Check the delimiter.",
+ "无法读取此工作簿，请粘贴 Excel 区域。": "Cannot open this workbook. Paste a range from Excel.",
+ "不支持此工作簿": "Unsupported workbook.",
+ "无法解析工作表，请将需要的区域复制粘贴。": "Cannot read this sheet. Copy and paste the cells instead.",
+ "文件过大或压缩格式不支持，请复制需要的区域。": "File too large or compression unsupported. Paste a smaller range.",
+ "工作表解压后太大": "The uncompressed sheet is too large.",
+ "文件包含不支持的文档声明。": "Unsupported document declaration in file.",
+ "工作簿格式错误": "Invalid workbook format.",
+ "无法定位首张工作表。": "The first worksheet could not be located.",
+ "请把数据放在前 80 列内，或复制区域粘贴。": "Use the first 80 columns or paste a smaller range.",
+ "工作表太大，请复制目标区域。": "Worksheet too large. Paste only the selected range.",
+ "导入数据": "Import data",
+ "支持 Excel 首表、CSV、TSV、TXT、ASC、DPT、XYE 和粘贴。按仪器表头、单位和数值区定位曲线。可关闭自动识别，手动指定列。": "Choose an Excel workbook (first sheet), CSV, TSV, TXT, ASC, DPT or XYE file, or paste a table. Auto-detection uses headers, units and numeric blocks. Turn it off to select columns manually.",
+ "打开 表格或光谱文件": "Open data file",
+ "第一行是列名": "First row has headers",
+ "表格数据": "Tabular data",
+ "在此粘贴数据": "Paste your data here",
+ "XLSX 读取首张表及已保存的公式值。不会执行公式。": "XLSX uses saved values on the first sheet. Formulas are never run.",
+ "载入当前表格": "Load current table",
+ "下一步 · 设置数据列": "Next · Set columns",
+ "粘贴数据": "Pasted data",
+ "文件超过 10 MB，请选取部分数据。": "File exceeds 10 MB. Choose a smaller range.",
+ "设置绘图列": "Set plot columns",
+ " 行，": " rows, ",
+ " 列。勾选 1–24 个 Y，共用一个 X 轴。误差列填入绝对误差量。": " columns. Choose 1–24 Y columns sharing one X axis. Supply absolute errors.",
+ "检测到 ": " Found ",
+ " 个空白或非数值单元格，绘图时将留空。": " empty or nonnumeric cells. These will leave gaps.",
+ "X 轴": "X axis",
+ "绘制为 Y": "Plot as Y",
+ "对应误差列 (±)": "Error column (±)",
+ "应用到画布": "Apply to canvas",
+ "沿用当前画幅、字体及各系列样式（按列顺序）": "Keep the canvas, fonts and series styles in column order",
+ "误差列": "Error column",
+ "无误差棒": "No error bars",
+ "请勾选 1 至 24 个 Y 列。": "Select 1 to 24 Y columns.",
+ " 列与 X 列没有有效数值对。": " has no valid pairs with X.",
+ "新图形": "New figure",
+ "无法读取此项目，请使用本工具保存的 .cn.json 文件。": "Cannot open this project. Choose a .cn.json file saved by this app.",
+ "项目文件过大": "Project file too large.",
+ "已打开项目": "Project opened",
+ "线性拟合": "Linear fit",
+ "荧光寿命 · 单指数": "Lifetime · Single exponential",
+ "荧光寿命 · 双指数": "Lifetime · Double exponential",
+ "起点必须小于终点。": "The start must be less than the end.",
+ "当前坐标范围外有拟合结果。": "The fit is outside the current axis range.",
+ "自动拟合": "Curve fit",
+ "数据系列": "Data series",
+ " · 已隐藏": " · Hidden",
+ "模型": "Model",
+ "X 起点": "X start",
+ "X 终点": "X end",
+ "框选范围": "Select range",
+ "全区间": "Full range",
+ "峰后": "After peak",
+ "实测线 + 虚线拟合 + 参数表": "Data + dashed fit + parameter table",
+ "拟合所选曲线": "Fit selected curve",
+ "残差随 X 的变化": "Residuals versus X",
+ "残差　±": "Residuals ±",
+ "此曲线已隐藏，取消隐藏后可显示拟合线。": "Show this series to see its fitted curve.",
+ "导出参数、拟合值和残差 CSV": "Export parameters, fit and residuals as CSV",
+ "移除本图拟合": "Remove fit",
+ "参数表": "Fit table",
+ "双图例": "Fit legend",
+ "虚线拟合": "Dashed fit line",
+ "显示方程": "Equation",
+ "显示 R²": "Show R²",
+ "拟合线颜色": "Fit color",
+ "线宽 (pt)": "Width (pt)",
+ "方程或表格字号 (pt)": "Equation or table size (pt)",
+ "拖动图中公式、表格或双图例调整位置。每张图保留一组拟合，替换前可另存项目。": "Drag the equation, table or fit legend to reposition it. Each figure holds one fit. Save a copy before replacing it.",
+ "只使用选区内原始有效点，等权最小二乘，包含截距或常数背景。": "The fit uses valid points in the selected range with equal weights and an intercept or constant background.",
+ "正振幅，τ 与 X 同单位。未做仪器响应去卷积，请检查峰后范围和残差。": " Amplitudes are positive and τ uses the X units. No instrument response correction is applied. Check the post-peak range and residuals.",
+ "在画布上水平拖选 X 区间 · Esc 取消": "Drag horizontally to select X · Esc to cancel",
+ "单栏最多 240 pt（约 84.67 mm），双栏 300–504 pt（约 105.83–177.8 mm），含图注总高最多 660 pt。最终文字至少 4.5 pt，线宽至少 0.5 pt。彩色、灰度、黑白线稿的最低分辨率分别为 300、600、1200 dpi。": "Single column up to 240 pt (84.67 mm), double column 300–504 pt (105.83–177.8 mm). Maximum height including caption is 660 pt. Use at least 4.5 pt text and 0.5 pt lines at final size. Minimum resolution is 300 dpi for color, 600 for grayscale and 1200 for black-and-white line art.",
+ "JACS · 附录 2": "JACS · Appendix 2",
+ "Analytical Chemistry · 附录 2": "Analytical Chemistry · Appendix 2",
+ "Nature 主刊 · 终稿": "Nature · Final artwork",
+ "图内用无衬线字体，模板采用 Arial。单栏 89 mm，双栏 183 mm，制图指南建议图高不超过 170 mm。普通图中文字 5–7 pt，分图编号用 8 pt 加粗正体小写字母。线宽 0.25–1 pt。优先保留可编辑的矢量文字和线条。": "Use sans serif text. This preset uses Arial. Column widths are 89 and 183 mm. Recommended maximum height is 170 mm. Use 5–7 pt text, bold upright lowercase 8 pt panel letters and 0.25–1 pt lines. Keep vector text and lines editable.",
+ "Nature 终稿说明": "Nature final submission",
+ "组合图指南": "Multi-panel figures",
+ "单栏 83 mm，双栏 171 mm，高度不超过 233 mm。图中文字及数值应清楚易读，本页图表说明未列统一字号和线宽下限。推荐 TIFF ≥600 dpi，也接受 EPS 或 PDF。": "Column widths are 83 and 171 mm. Maximum height is 233 mm. Ensure legibility at final size. No universal minimum text or line size is specified here. TIFF at 600 dpi or higher is recommended. EPS and PDF are also accepted.",
+ "Chemical Science 作者指南": "Chemical Science author guidelines",
+ "轴标题": "Axis titles",
+ "刻度": "Ticks",
+ "图例": "Legend",
+ "图题": "Title",
+ "标注 ": "Annotation ",
+ "轴线": "Axes",
+ "刻度线": "Tick marks",
+ "网格": "Grid",
+ "图例框": "Legend box",
+ "曲线 ": "Curve ",
+ "误差棒 ": "Error bars ",
+ "标记描边 ": "Marker outline ",
+ "高度超限": "Height exceeds limit",
+ "栏宽超出范围": "Width outside range",
+ "宽度与标准栏宽不同": "Nonstandard column width",
+ "建议用 Arial 或 Helvetica": "Use Arial or Helvetica",
+ "需要复核：": "Review · ",
+ "请按最终尺寸目视检查清晰度。": "Visually check legibility at the final size.",
+ "未检出超出以上数值范围的项目。": "All checked values are within range.",
+ "排版后 ": "Final size ",
+ "期刊规格与缩放检查": "Journal and scaling checks",
+ "选择目标期刊和排版宽度，先检查现有图形，再决定是否套用预设。": "Choose a journal and final width. Check the current figure before applying a preset.",
+ "作者指南": "Author guidelines",
+ "栏宽": "Column layout",
+ "排版宽度 (mm)": "Final width (mm)",
+ "检查仅覆盖图内选定指标。组合图、图注、字号可读性和最后的投稿文件请另外核对。普通图、ACS 和 RSC 用 Times New Roman。Nature 主刊图内采用无衬线字体 Arial。应用后可以撤销。": "Only selected elements are checked. Review panels, captions, legibility and submission files separately. Standard, ACS and RSC presets use Times New Roman. Nature uses Arial. You can undo these changes.",
+ "保持现状": "Keep settings",
+ "应用期刊预设": "Apply preset",
+ "请填写 5–500 mm 的排版宽度": "Enter a width from 5 to 500 mm.",
+ "软件推荐值 · ": "Suggested settings · ",
+ "，轴标题 ": ", axis titles ",
+ " pt，刻度与图例 ": " pt, ticks and legend ",
+ " pt，曲线 ": " pt, curves ",
+ " pt，轴线 ": " pt, axes ",
+ "应用 ": "Apply ",
+ " mm 预设": " mm preset",
+ "单栏 · ": "Single · ",
+ "双栏 · ": "Double · ",
+ "已应用排版尺寸，仍可调整各项格式": "Preset applied. You can still adjust the styles.",
+ "未命名图形": "Untitled figure",
+ "示例": "Example",
+ "吸收光谱对比": "Absorption spectra",
+ "测量值与误差": "Values and error bars",
+ "模拟数据": "Simulated data",
+ "自动": "Auto",
+ "点击画布放置文字": "Click the canvas to add text",
+ "点选曲线或坐标轴 · 拖动图例和文字": "Select a curve or axis · Drag the legend or text",
+ "像素过多，请减小画布或降低分辨率。": "Too many pixels. Reduce the canvas size or resolution.",
+ "导出失败，请调低分辨率。": "Export failed. Try a lower resolution.",
+ "请先修正图形参数": "Fix the plot settings first.",
+ "导出图片": "Export figure",
+ "SVG 保留文字与线条。TIFF 为白底 RGB 无压缩。PDF 通过浏览器打印，选择“另存为 PDF”，关闭页眉页脚，使用原始尺寸并复查纸张大小。": "SVG preserves editable text and lines. TIFF uses uncompressed RGB on white. For PDF, select “Save as PDF” in the print dialog, turn off headers and footers, choose actual size and check the paper size.",
+ "文件类型": "File type",
+ "分辨率": "Resolution",
+ "保存图片": "Save figure",
+ "浏览器打印": "Print via browser",
+ "矢量图": "Vector",
+ " · 透明背景": " · Transparent",
+ " · 白底": " · White background",
+ "打开打印预览": "Open print preview",
+ "已生成图片": "Figure generated",
+ "请选择待导出的曲线": "Select the curves to export.",
+ "请显示至少一个数据系列": "Show at least one data series.",
+ "在 Origin 中继续编辑": "Continue editing in Origin",
+ "复制下方 LabTalk 脚本，在 Origin 中打开「窗口 → 脚本窗口」（Window → Script Window），粘贴后选中本次粘贴的全部命令，按 Enter 执行。建议先保存当前工程。": "Save your current Origin project first. Copy the LabTalk script below. In Origin, open Window → Script Window, paste the script, select only the pasted commands and press Enter.",
+ "新建工作簿和图形，传入可见系列的 X、Y 值、简化名称、配色、字号和基础线宽。使用首条曲线的图型。误差列请用 TSV 转移；图幅、标注、线型、对数轴和反向轴等需在 Origin 里另调。": "A new workbook and plot will use visible X and Y values, simplified labels, colors, font sizes and line widths. The first series sets the plot type. Transfer errors via TSV and adjust sizing, annotations, line styles, log axes and reversed axes in Origin.",
+ "生成的 Origin 脚本": "Generated Origin script",
+ "含实际数据，请只在本机使用。特殊字符会简化；长脚本也可以下载保存后再打开。": "This script contains your data. Use it locally. Special characters are simplified. Save long scripts as files.",
+ "数据 TSV": "Data TSV",
+ "保存 .ogs": "Save .ogs",
+ "复制绘图脚本": "Copy plot script",
+ "已复制": "Copied",
+ "已选中脚本，请按 Ctrl+C 手动复制。": "Script selected. Press Ctrl+C to copy.",
+ "空": "Empty",
+ "未命名": "Untitled",
+ "隐藏": "Hide",
+ "显示": "Show",
+ "经典": "Classic",
+ "简洁": "Minimal",
+ "黑白": "B&W",
+ "系列 ": "Series ",
+ "图例名称": "Legend label",
+ "折线": "Line",
+ "线 + 点": "Line + dots",
+ "散点": "Scatter",
+ "颜色": "Color",
+ "自定义颜色": "Custom color",
+ "线型": "Line style",
+ "实线  ━━━━": "Solid  ━━━━",
+ "虚线  ━  ━  ━": "Dashed  ━  ━  ━",
+ "点线  · · · · ·": "Dotted  · · · · ·",
+ "点划线  ━ · ━": "Dash-dot  ━ · ━",
+ "数据点": "Markers",
+ "形状": "Shape",
+ "圆形": "Circle",
+ "方形": "Square",
+ "菱形": "Diamond",
+ "三角形": "Triangle",
+ "大小 (pt)": "Size (pt)",
+ "空心符号": "Open markers",
+ "误差棒": "Error bars",
+ "对称误差 ±": "Symmetric error ±",
+ "无": "None",
+ "端帽宽度 (pt)": "Cap width (pt)",
+ "指定一列非负数作为误差量，如 SD 或 SE。": "Choose a column of nonnegative errors, such as SD or SE.",
+ "将线型与符号应用到所有系列": "Apply line and marker style to all series",
+ "Y 轴": "Y axis",
+ "坐标轴标题": "Axis title",
+ "最小值": "Minimum",
+ "最大值": "Maximum",
+ "对数主刻度自动计算": "Automatic log ticks",
+ "主刻度间隔": "Major interval",
+ "小数位数": "Decimal places",
+ "刻度基准值（可选）": "Tick anchor (optional)",
+ "对数 (10)": "Log (base 10)",
+ "反向坐标": "Reverse",
+ "当前轴恢复自动": "Reset this axis to auto",
+ "X、Y 轴同时适应数据": "Fit both axes to data",
+ "留空时按可见曲线自动取值。限定 X 区间后，自动 Y 轴会跟随缩放。保留反向和对数设置。": "Leave bounds blank to scale to visible curves. With a fixed X range, Y scales to that window. Log and reverse settings are preserved.",
+ "边框与刻度": "Frame and ticks",
+ "刻度方向": "Tick direction",
+ "向内": "Inward",
+ "向外": "Outward",
+ "次刻度数": "Minor ticks",
+ "轴线宽 (pt)": "Axis width (pt)",
+ "网格线": "Gridlines",
+ "四边框": "Box frame",
+ "顶部和右侧显示刻度": "Show ticks on top and right",
+ "文字标注 ": "Annotation ",
+ "删除标注": "Remove",
+ "内容": "Text",
+ "字号 (pt)": "Size (pt)",
+ "角度 (°)": "Angle (°)",
+ "粗体": "Bold",
+ "字体与字号": "Fonts and sizes",
+ "全图字体": "Figure font",
+ "微软雅黑": "Microsoft YaHei",
+ "宋体": "SimSun",
+ "黑体": "SimHei",
+ "楷体": "KaiTi",
+ "轴标题 (pt)": "Axis titles (pt)",
+ "刻度 (pt)": "Ticks (pt)",
+ "标题加粗": "Bold titles",
+ "刻度加粗": "Bold ticks",
+ "X 轴标题": "X axis title",
+ "Y 轴标题": "Y axis title",
+ "图题与图例": "Title and legend",
+ "图题（可留空）": "Figure title (optional)",
+ "图题 (pt)": "Title (pt)",
+ "图例 (pt)": "Legend (pt)",
+ "显示图例": "Show legend",
+ "图例边框": "Legend box",
+ "复位图题、轴标题和图例": "Reset title, axis titles and legend",
+ "拖动文字移动位置。图例内容在各曲线的设置中修改。缺失字体由系统替代。": "Drag text to move it. Edit legend labels under Curves. Missing fonts use system fallbacks.",
+ "选择期刊和栏宽 · 检查字号": "Journal presets and size checks",
+ "图片尺寸": "Figure size",
+ "宽度 (mm)": "Width (mm)",
+ "高度 (mm)": "Height (mm)",
+ "预设会按宽度同比调整高度与字号。输入精确尺寸时，字号保持原值。": "Presets scale height and text with width. Enter exact dimensions to keep font sizes unchanged.",
+ "导出透明背景": "Transparent background",
+ "显示网格": "Show grid",
+ "图上编辑": "Editing on the canvas",
+ "单击图中的曲线、轴标题或刻度即可修改。拖动图例或文字调整位置，双击文字编辑内容。": "Click curves, axis titles or ticks to edit them. Drag the legend or text to move it. Double-click text to edit.",
+ "Ctrl + Z 撤销，Ctrl + Y 重做，Ctrl + S 保存可编辑项目。项目文件包含导入的数值。": "Ctrl+Z undoes, Ctrl+Y redoes and Ctrl+S saves an editable project with its data.",
+ "选择图片格式与分辨率": "Choose file format and resolution",
+ "自动 ": "Auto ",
+ "最多添加 80 条标注": "You can add up to 80 annotations.",
+ "标注": "Annotate",
+ "空白处拖动调视角 · 点选样品调样式": "Drag the background to rotate · Select a series to style it",
+ "拖动图例或文字调整位置": "Drag the legend or text to move it",
+ "切换模拟数据": "Choose an example",
+ "选择一组示例体验绘图。可以撤销切换。使用自己的数据前，建议先保存当前项目。": "You can undo a switch to simulated data. Save your current project before importing new data.",
+ "吸收光谱 · 三条曲线": "Absorption spectra · Three curves",
+ "时间序列 · 散点与误差棒": "Time series · Points and error bars",
+ " 轴没有可绘制的值": " axis has no plottable values.",
+ " 轴范围无效，请检查上下限及对数设置": " axis range is invalid. Check bounds and log settings.",
+ " 轴主刻度间距过小": " axis ticks are too close.",
+ " 轴范围内没有主刻度，请调整刻度基准或间隔。": " axis has no major ticks in range. Adjust the tick anchor or interval.",
+ "请在左侧至少显示一条数据系列": "Show at least one series on the left.",
+ "未找到有效的数值对。对数轴只显示正数。": "No valid data pairs. Log axes require positive values.",
+ "绘图区太小，请扩大画布或减小字号。": "The plot area is too small. Enlarge the canvas or reduce the font size.",
+ " 个点因缺失、非数值或对数限制跳过，已断线": " points omitted due to missing, nonnumeric or invalid log values. Gaps are shown.",
+ " 条误差棒无效": " invalid error bars",
+ "图例超出画布": "Legend extends outside the canvas",
+ "刻度过密，请调整间隔": "Ticks are crowded. Increase the interval.",
+ "轴标题较长，请缩小字号": "Axis title too long. Reduce the font size.",
+ "适应": "Fit",
+ "返回二维": "Back to 2D",
+ "3D · 视角": "3D view",
+ "3D 瀑布图": "3D waterfall",
+ " 点": " points",
+ "请调整参数": "Check plot settings",
+ "有效点不足，此模型至少需要 ": "This model requires at least ",
+ " 个点。": " valid points.",
+ "不同的 X 值不足，请扩大区间。": "Too few distinct X values. Expand the range.",
+ "该区间内 Y 几乎不变，无法计算可靠的 R²。": "Y is nearly constant in this range. R² is unreliable.",
+ "该区间不支持正振幅衰减，请从峰后开始或改用更简单的模型。": "No positive decay found. Select the post-peak region or use a simpler model.",
+ "时间常数触及边界或两分量无法区分。请调整范围或改用单指数。": "A lifetime reached its bounds or the two components cannot be separated. Adjust the range or try a single exponential.",
+ "存在短于采样间隔或长于观察窗口的寿命，估计可能不稳定。": "A lifetime is shorter than the sampling interval or longer than the observation window. Estimates may be unstable.",
+ " 两分量区分度较低，请同时检查单指数。": " The two components are poorly resolved. Also test a single exponential.",
+ " 选区可能含上升段。": " The selected range may include a rising edge.",
+ "数值范围过大，请换用其他单位。": "Values are outside the numerical range. Change units.",
+ " 参数相关性过高，未报告标准误差。": " Parameter correlations are too high to report standard errors.",
+ "三维瀑布图": "3D waterfall",
+ "前排 → 后排": "Front to back",
+ "峰值从低到高": "Ascending peak height",
+ "按数据系列排列": "Series order",
+ "反转样品顺序": "Reverse sample order",
+ "视角与层距": "View and spacing",
+ "水平纵深 (%)": "Depth (%)",
+ "层间展开 (%)": "Spread (%)",
+ "拖动画布空白处改变视角，或输入精确比例。": "Drag the background to change the view or enter exact percentages.",
+ "着色方案": "Color scheme",
+ "彩虹 · 经典": "Classic rainbow",
+ "使用曲线自定义颜色": "Use series colors",
+ "峰下填色": "Fill area",
+ "不透明度 (%)": "Opacity (%)",
+ "蓝色侧墙与浅黄背墙": "Blue side and pale yellow back walls",
+ "显示强度刻度": "Show intensity ticks",
+ "曲线使用相同强度标尺，未按峰值归一化。标签是系列名称。可在左栏隐藏曲线或修改名称。拟合和误差棒只在二维图显示。": "Curves share an intensity scale with no peak normalization. Edit a series to change its label. Fits and error bars appear in 2D only.",
+ "恢复三维默认视角": "Reset 3D view",
+ "返回二维曲线": "Back to 2D",
+ "当前只有一条可见曲线，建议选择两条以上。": "Only one curve is visible. Show two or more for comparison.",
+ "请先显示至少一条曲线。": "Show at least one curve first.",
+ "当前范围内没有可绘制的点。": "No points are visible in this range.",
+ "三维画布太小，请增大图幅或减少系列。": "Enlarge the 3D canvas or show fewer series.",
+ "层间标签较小，请增加画布高度或层间展开": "Layer labels are small. Increase the height or spread.",
+ "无效值已断线": "Invalid values leave gaps in the curves.",
+ "项目名": "Project name",
+ "修改项目名": "Rename project",
+ "撤销 Ctrl+Z": "Undo Ctrl+Z",
+ "撤销": "Undo",
+ "重做 Ctrl+Y": "Redo Ctrl+Y",
+ "重做": "Redo",
+ "打开项目": "Open project",
+ "保存项目": "Save project",
+ "数据源": "Data source",
+ "切换示例": "Examples",
+ "导入或粘贴数据": "Import or paste data",
+ "设置 X、Y 和误差列": "Set X, Y and error columns",
+ "显示全部": "Show all",
+ "图形样式": "Plot style",
+ "期刊规格与检查": "Journal presets and checks",
+ "离线运行 · 数据留在本机": "Offline · Data stays on this device",
+ "选择": "Select",
+ "缩小": "Zoom out",
+ "适应窗口": "Fit to window",
+ "放大": "Zoom in",
+ "科研图，点击图中元素进行编辑": "Scientific plot. Click an element to edit it.",
+ "点击图形编辑 · 拖动图例或文字": "Click to edit · Drag the legend or text",
+ "曲线": "Curves",
+ "坐标轴": "Axes",
+ "文字": "Text",
+ "拟合": "Fit",
+ "画布": "Canvas",
+ "关闭": "Close",
+ "原始列 ": "Column ",
+ "行区间 ": "Rows ",
+ "图内英文": "Figure labels",
+ "检查图内英文": "Review labels",
+ "图内文字始终使用英文": "Figure labels stay in English",
+ "待核对": "Review",
+ "编辑图内英文": "Edit figure labels",
+ "仅修改图中的显示文字，原始表头和数值保持不变。请核对带标记的临时名称。": "Changes affect figure labels only. Original headers and values stay intact. Check the flagged placeholders.",
+ "应用修改": "Apply changes",
+ "取消": "Cancel",
+ "请使用英文填写图内文字。": "Enter figure text in English.",
+ "原文": "Source",
+ "图中显示": "On figure",
+ "暂无需调整的标签": "No labels need review.",
+ "有临时英文标签，请在导出前核对。": "Review temporary English labels before exporting.",
+ "界面语言": "Interface language",
+ "样品 ": "Sample ",
+ "已切换到中文": "Switched to English",
+ "语言偏好仅在此窗口有效": "Language preference is available in this window only.",
+ "待核对列 ": "Check column "
+};
+
+const languageKey='scientific-plotting.language';
+let uiLang='zh';
+try{if(localStorage.getItem(languageKey)==='en')uiLang='en'}catch{}
+function tr(key){
+ return uiLang==='en'&&Object.hasOwn(englishUI,key)?englishUI[key]:key
+}
+function setupLanguage(){
+ // Capture only fixed labels, before any projects or dynamic panels are drawn.
+ const bindings=[];
+ for(const el of document.querySelectorAll('body *:not(script):not(svg):not(svg *)')){
+  for(const attr of ['aria-label','title','placeholder']){
+   const original=el.getAttribute(attr);
+   if(original&&Object.hasOwn(englishUI,original))bindings.push(()=>el.setAttribute(attr,tr(original)))
+  }
+  for(const node of el.childNodes){
+   if(node.nodeType!==Node.TEXT_NODE)continue;
+   const original=node.data,key=original.trim();
+   if(Object.hasOwn(englishUI,key))bindings.push(()=>node.data=original.replace(key,tr(key)))
+  }
+ }
+ const buttons=qa('#language [data-lang]');
+ function apply(){
+  document.documentElement.lang=uiLang==='en'?'en':'zh-CN';
+  for(const fn of bindings)fn();
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.lang===uiLang))
+ }
+ for(const b of buttons)b.onclick=()=>{
+  if(b.dataset.lang===uiLang)return;
+  uiLang=b.dataset.lang;
+  let saved=true;
+  try{localStorage.setItem(languageKey,uiLang)}catch{saved=false}
+  apply();
+  // Model, history, selection, zoom and range mode are independent of the UI locale.
+  const scroll=[$('left').scrollTop,$('right').scrollTop];
+  clearTimeout(timer);$('toast').hidden=true;
+  $('filename').value=projectDisplayName();
+  setMode(mode);leftPanel();renderPanel();render();
+  $('left').scrollTop=scroll[0];$('right').scrollTop=scroll[1];
+  if(!saved)say(tr('语言偏好仅在此窗口有效'))
+ };
+ apply()
+}
+function projectDisplayName(){
+ if(m.source==='粘贴数据'&&m.name==='粘贴数据')return tr(m.name);
+ return m.source==='模拟数据'&&['吸收光谱对比','测量值与误差'].includes(m.name)?tr(m.name):m.name
+}
+function sourceDisplayName(){
+ return ['模拟数据','粘贴数据','示例'].includes(m.source)?tr(m.source):m.source
+}
+
+
+const $=id=>document.getElementById(id), q=(s,r=document)=>r.querySelector(s), qa=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=x=>String(x).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const clip=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=n=>+n.toFixed(4), fmt=v=>String(+v.toPrecision(5));
+const paths={undo:'M9 4 4 9l5 5 M4 9h10a6 6 0 0 1 0 12h-3',redo:'M15 4l5 5-5 5M20 9H10a6 6 0 0 0 0 12h3',folder:'M3 18V5h7l2 3h9v3M2 19l3-8h17l-3 8Z',save:'M3 3h13l5 5v13H3ZM7 3v6h9V3M8 21v-8h8v8',external:'M13 4h7v7M20 4 10 14M9 5H4v15h15v-5',down:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',sheet:'M4 4h16v16H4ZM4 9h16M9 9v11m6-11v11M4 14h16',columns:'M3 4h18v16H3ZM9 4v16M15 4v16',select:'M5 3l15 9-7 1 4 7-3 1-4-7-5 5Z',type:'M4 8V4h16v4M12 4v16m-4 0h8',plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M5 5l14 14M19 5 5 19',eye:'M2 12Q12 -3 22 12 12 27 2 12ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',off:'M2 3l20 18M4 9l-2 3q5 8 13 6M9 6q7-2 13 6l-2 3'};
+const icon=name=>'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
+qa('[data-icon]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.icon)));
+const colors=['#215bb4','#ce453c','#10866e','#8c4cba','#e48923','#193246','#b63076','#69727e'];
+const defaultFace='Times New Roman';
+const faces=['Arial',defaultFace,'Calibri','Cambria','Helvetica','Georgia','Verdana','Microsoft YaHei','SimSun','SimHei','KaiTi'];
+const ax=title=>({title,min:'',max:'',step:'',anchor:'',log:false,reverse:false,dec:'',dx:0,dy:0});
+function series(k,c,i,label){return {k,err:-1,name:label,color:c,show:true,type:'line',dash:'solid',width:1.55,shape:['circle','square','triangle','diamond'][i%4],size:5,open:false,eWidth:.9,cap:5}}
+function defaults(){return {fit:fitDefaults(),water:waterDefaults(),name:tr('未命名图形'),source:'示例',x:0,series:[],a:ax('X'),b:ax('Y'),title:'',face:defaultFace,labelSize:14,tickSize:11,legendSize:11,titleSize:15,bold:false,boldTick:false,titleX:0,titleY:0,grid:false,minor:1,frame:true,mirror:false,tick:'in',axisWidth:1.05,
+w:150,h:108,legend:true,lx:null,ly:null,legendBox:false,notes:[],preset:0,transparent:false,journal:''}}
+function sample(n){
+ let h=[],r=[],m=defaults();
+ if(n===0){
+  m.name='吸收光谱对比';h=['λ (nm)','Sample A','Sample B','Sample C'];m.a.title='Wavelength (nm)';m.b.title='Absorbance (a.u.)';Object.assign(m.a,{min:250,max:750,step:100});Object.assign(m.b,{min:0,max:1.2,step:.2,dec:1});
+  const peak=(x,c,w)=>Math.exp(-.5*((x-c)/w)**2);
+  for(let x=250;x<=750;x+=2)r.push([x,...[0,1,2].map(i=>rnd(.027+.011*i+(.28-.045*i)*peak(x,281+5*i,23)+(1.01-i*.208)*peak(x,401+i*31,39+i*4)+(.18+i*.01)*peak(x,494+21*i,47)+.002*Math.sin(x*.74+i)))]);
+ }else{
+  m.name='测量值与误差';h=['Time','Control','SD 1','Treatment','SD 2'];m.a.title='Time (min)';m.b.title='Response (%)';Object.assign(m.a,{min:0,max:60,step:10});Object.assign(m.b,{min:0,max:100,step:20});
+  for(let x=0;x<=60;x+=5)r.push([x,rnd(8+32*(1-Math.exp(-x/21))),2+x%3,rnd(8+79*(1-Math.exp(-x/18))),2.5+x%4]);
+ }
+ m.source='模拟数据';m.series=(n?[1,3]:[1,2,3]).map((k,i)=>({...series(k,colors[i],i,h[k]),...(n?{err:k+1,type:'both',open:i===0}:{})}));
+  if(n){m.lx=.19;m.ly=.105;Object.assign(m.a,{min:-3,max:63,anchor:0})}
+ return {m,d:{h,r}}
+}
+let {m,d}=sample(0),sel=0,tab='curve',axis='a',focusNote=-1,zoom=1,mode='select',geometry,svgText='',timer,drag=null;
+const undo=[],redo=[];
+const snapshot=()=>({m:structuredClone(m),d,sel});
+function history(){ $('undo').disabled=!undo.length;$('redo').disabled=!redo.length }
+function remember(prev=snapshot()){
+ undo.push(prev);if(undo.length>36)undo.shift();redo.length=0;history()
+}
+function back(from,to){
+ if(!from.length)return;to.push(snapshot());const state=from.pop();m=state.m;d=state.d;sel=state.sel;focusNote=-1;refresh()
+}
+function say(s){clearTimeout(timer);$('toast').textContent=s;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3400)}
+function download(blob,name){
+ const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function filename(ext){return (m.name.trim()||'figure').replace(/[<>:"/\\|?*\x00-\x1F]/g,'_')+ext}
+function dialog(title,html){$('dt').textContent=title;$('content').innerHTML=html+'<div id="err" role="alert"></div>';if(!$('modal').open)$('modal').showModal()}
+function closeModal(){$('modal').close()}
+function error(e){const s=e.message||String(e);if($('modal').open)$('err').textContent=s;else say(s)}
+function opt(opts,val){return opts.map((x,i)=>{let [k,n]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(k)+'" '+(String(k)===String(val)?'selected':'')+'>'+esc(n)+'</option>'}).join('')}
+function pick(field,value){const parent=field.split('.');let o=m;for(const key of parent.slice(0,-1))o=o[key];if(arguments.length===2)o[parent.at(-1)]=value;return o[parent.at(-1)]}
+const hr='<div class="hr"></div>';
+const pair=(...items)=>'<div class="fields">'+items.join('')+'</div>';
+function field(key,name,type='text',a,b,step){
+ let v=pick(key),props='data-field="'+key+'"';
+ if(type==='check')return '<label class="check"><input type="checkbox" '+props+' '+(v?'checked':'')+'>'+name+'</label>';
+ let html=Array.isArray(type)?'<select '+props+'>'+opt(type,v)+'</select>':'<input '+props+' type="'+type+'" value="'+esc(v)+'" '+(type==='number'?'min="'+a+'" max="'+b+'" step="'+(step||'any')+'" placeholder="'+tr('自动')+'"':'maxlength="100"')+'>';
+ return '<label>'+name+html+'</label>'
+}
+const num=(key,n,a=4,b=48,step=.5)=>field(key,n,'number',a,b,step);
+const check=(key,n)=>field(key,n,'check');
+const segments=(items,val,id)=>'<div class="segments">'+items.map(([k,s])=>'<button data-'+id+'="'+k+'" class="'+(k==val?'active':'')+'">'+s+'</button>').join('')+'</div>';
+function setMode(v){mode=v;for(const id of ['select','text'])$(id).classList.toggle('chosen',mode===id);$('sheet').classList.toggle('adding',mode==='text'||v==='range');$('hint').textContent=v==='range'?tr('在画布上水平拖选 X 区间 · Esc 取消'):v==='text'?tr('点击画布放置文字'):tr('点选曲线或坐标轴 · 拖动图例和文字')}
+function setPanel(t){tab=t;renderPanel();$('right').scrollTop=0}
+function refresh(){if(tab==='water'&&!m.water.on)tab='curve';if(tab==='fit'&&m.water.on)tab='water';sel=clip(sel,0,m.series.length-1);$('filename').value=projectDisplayName();setMode('select');history();leftPanel();renderPanel();render()}
+
+
+// Scientific labels are independent of the UI locale. Do not modify the user's table.
+const labelTerms={
+ '红外':'IR','紫外':'UV','激发光':'Excitation','波长':'Wavelength','激发波长':'Excitation wavelength','发射波长':'Emission wavelength',
+ '波数':'Wavenumber','频率':'Frequency','能量':'Energy','时间':'Time','寿命':'Lifetime',
+ '衰减时间':'Decay time','荧光寿命':'Fluorescence lifetime','延迟时间':'Delay time',
+ '温度':'Temperature','浓度':'Concentration','质量浓度':'Mass concentration','体积':'Volume',
+ '强度':'Intensity','荧光强度':'Fluorescence intensity','相对荧光强度':'Relative fluorescence intensity',
+ '发光强度':'Luminescence intensity','发射强度':'Emission intensity','相对强度':'Relative intensity',
+ '归一化强度':'Normalized intensity','归一化荧光强度':'Normalized fluorescence intensity',
+ '透过率':'Transmittance','透射率':'Transmittance','透光率':'Transmittance','反射率':'Reflectance',
+ '吸光度':'Absorbance','吸收强度':'Absorption intensity','衍射强度':'Diffraction intensity',
+ '衍射角':'Diffraction angle','计数':'Counts','光子计数':'Photon counts','响应':'Response',
+ '激发':'Excitation','发射':'Emission','激发光谱':'Excitation spectrum','发射光谱':'Emission spectrum',
+ '吸收光谱':'Absorption spectrum','吸收光谱对比':'Absorption spectra','红外光谱':'IR spectrum',
+ '荧光光谱':'Fluorescence spectrum','荧光衰减':'Fluorescence decay','衰减曲线':'Decay curve',
+ '基线':'Baseline','空白':'Blank','空白组':'Blank','空白对照':'Blank control','对照':'Control',
+ '对照组':'Control','实验组':'Experimental group','处理组':'Treatment','样品':'Sample','样本':'Sample',
+ '实测值':'Measured','实验值':'Measured','拟合值':'Fitted','拟合曲线':'Fitted curve','标注':'Label',
+ '标准差':'Standard deviation','平均值':'Mean','值':'Value','电流':'Current','电压':'Voltage',
+ '电位':'Potential','质量':'Mass','长度':'Length','距离':'Distance','粒径':'Particle size','应力':'Stress',
+ '应变':'Strain','列':'Column','纳米':'nm','微米':'µm','毫米':'mm','厘米':'cm','米':'m',
+ '纳秒':'ns','微秒':'µs','毫秒':'ms','秒':'s','分钟':'min','小时':'h','摄氏度':'°C',
+ '任意单位':'a.u.','相对单位':'a.u.','次':'cycles'
+};
+const han=/\p{Script=Han}/u;
+function translatedLabel(raw){
+ if(!han.test(raw))return raw;
+ const text=raw.replace(/[（），：％]/g,c=>({'（':'(', '）':')','，':',','：':':','％':'%'})[c])
+  .replace(/(样品|样本|列)(?=[A-Za-z0-9])/g,'$1 ')
+  .replace(/\p{Script=Han}+/gu,word=>Object.hasOwn(labelTerms,word)?labelTerms[word]:word)
+  .replace(/([a-zA-Z])\(/g,'$1 (').replace(/\bcm(?:\^?[-−]1)\b/g,'cm⁻¹')
+  .replace(/^(Transmittance|Reflectance|Strain)\s*%$/,'$1 (%)');
+ return han.test(text)?null:text
+}
+function figureLabel(raw,fallback){
+ const unit=raw.match(/[（(]([^()（）]+)[)）]\s*$/)?.[1];
+ const suffix=unit?translatedLabel(unit):'';
+ return translatedLabel(raw)??(fallback+(suffix?' ('+suffix+')':''))
+}
+function figureView(){
+ const review=[];
+ function label(key,raw,fallback,caption){
+  const text=figureLabel(raw,fallback);
+  review.push({key,raw,text,caption,pending:translatedLabel(raw)===null});
+  return text
+ }
+ const title=label('title',m.title,'Figure',tr('图题'));
+ const a={...m.a,title:label('a.title',m.a.title,'X',tr('X 轴标题'))};
+ const b={...m.b,title:label('b.title',m.b.title,'Y',tr('Y 轴标题'))};
+ const used=new Set(m.series.map(s=>translatedLabel(s.name)).filter(Boolean));
+ const series=m.series.map((s,i)=>{
+  let number=i+1;
+  while(used.has('Sample '+number))number++;
+  const fallback='Sample '+number;
+  const name=label('series.'+i+'.name',s.name,fallback,tr('系列 ')+(i+1));
+  used.add(name);
+  return {...s,name}
+ });
+ const notes=m.notes.map((t,i)=>({...t,text:label('notes.'+i+'.text',t.text,'Label '+(i+1),tr('标注 ')+(i+1))}));
+ return {...m,name:figureLabel(m.name,'Scientific figure'),title,a,b,series,notes,review}
+}
+function updateLabelButton(view){
+ const pending=view.review.filter(item=>item.pending).length;
+ const b=$('labels');
+ b.classList.toggle('pending',pending>0);
+ b.textContent=pending?tr('检查图内英文')+' ('+pending+')':tr('图内英文');
+ b.title=tr(pending?'有临时英文标签，请在导出前核对。':'图内文字始终使用英文')
+}
+function labelDialog(){
+ const {review}=figureView();
+ const fields=review.map(({caption,raw,text,pending},i)=>
+  '<label class="labelRow"><span><b>'+esc(caption)+'</b> '+(pending?'<em>'+tr('待核对')+'</em>':'')+
+  '<small>'+esc(raw||'—')+'</small></span><input lang="en" data-label="'+i+'" maxlength="250" value="'+esc(text)+'"></label>').join('');
+ dialog(tr('编辑图内英文'),'<p>'+tr('仅修改图中的显示文字，原始表头和数值保持不变。请核对带标记的临时名称。')+'</p>'+
+  '<div class="labelRow"><small>'+tr('原文')+'</small><small>'+tr('图中显示')+'</small></div><div id="labelRows">'+fields+'</div>'+
+  '<div class="end"><button id="cancelLabels">'+tr('取消')+'</button><button class="primary" id="applyLabels">'+tr('应用修改')+'</button></div>');
+ $('cancelLabels').onclick=closeModal;
+ $('applyLabels').onclick=()=>{
+  const changes=[];
+  for(const input of qa('[data-label]',$('labelRows'))){
+   const item=review[+input.dataset.label],v=input.value.trim();
+   if(han.test(v)){input.focus();error(tr('请使用英文填写图内文字。'));return}
+   if(v!==item.text||item.pending)changes.push([item.key,v])
+  }
+  if(changes.length){remember();for(const [key,text] of changes)pick(key,text);refresh()}
+  closeModal()
+ }
+}
+$('labels').onclick=labelDialog;
+
+
+// Least squares on the original Y scale. The nonlinear search works in log(time constants).
+function regress(points,kind){
+ const n=points.length,order=kind==='two'?2:kind==='one'?1:0;
+ if(n<[3,5,7][order])throw Error(tr('有效点不足，此模型至少需要 ')+[3,5,7][order]+tr(' 个点。'));
+ const a=points.slice().sort((a,b)=>a[0]-b[0]),lo=a[0][0],hi=a[n-1][0],span=hi-lo;
+ const distinct=new Set(a.map(p=>p[0])).size;
+ if(!(span>0)||distinct<[2,4,6][order])throw Error(tr('不同的 X 值不足，请扩大区间。'));
+ const mean=a.reduce((v,r)=>v+r[1]/n,0),ys=Math.max(...a.map(r=>Math.abs(r[1]-mean)));
+ if(!ys||ys<Math.abs(mean)*1e-14)throw Error(tr('该区间内 Y 几乎不变，无法计算可靠的 R²。'));
+ const x=Float64Array.from(a,r=>(r[0]-lo)/span),y=Float64Array.from(a,r=>(r[1]-mean)/ys);
+ let predict,params,shift=0,note='';
+ if(!order){
+  const xm=x.reduce((v,p)=>v+p,0)/n;
+  let xx=0,xy=0;for(let i=0;i<n;i++){xx+=(x[i]-xm)**2;xy+=(x[i]-xm)*y[i]}
+  const slope=xy/xx*ys/span,intercept=mean-slope*(lo+xm*span);
+  predict=v=>mean+slope*((v-lo)-xm*span);
+  params={slope,intercept}
+ }else{
+  // At each candidate pair, project onto the constant and the centered exponential columns.
+  const u=new Float64Array(n),v=new Float64Array(n);
+  let dx=1;for(let i=1;i<n;i++)if(x[i]>x[i-1])dx=Math.min(dx,x[i]-x[i-1]);
+  const low=Math.log(Math.max(dx*.15,1e-9)),high=Math.log(50);
+  function trial(z){
+   const l=z[0],h=order===2?z[1]:0;
+   if(l<low||l>high||order===2&&(h>high||h-l<.008))return {z,rss:Infinity};
+   const t=Math.exp(l),s=Math.exp(h);
+   let mu=0,mv=0;
+   for(let i=0;i<n;i++){mu+=u[i]=Math.exp(-x[i]/t);if(order===2)mv+=v[i]=Math.exp(-x[i]/s)}
+   mu/=n;mv/=n;
+   let uu=0,uv=0,vv=0,uy=0,vy=0;
+   for(let i=0;i<n;i++){
+    const p=u[i]-mu,q=v[i]-mv;
+    uu+=p*p;uy+=p*y[i];uv+=p*q;vv+=q*q;vy+=q*y[i]
+   }
+   let det=uu*vv-uv*uv;
+   if(!uu||order===2&&!(det>1e-11*uu*vv))return {z,rss:Infinity};
+   const A=order===1?uy/uu:(uy*vv-vy*uv)/det,B=order===1?0:(vy*uu-uy*uv)/det,C=-A*mu-B*mv;
+   if(!(A>0)||order===2&&!(B>0))return {z,rss:Infinity};
+   let rss=0;for(let i=0;i<n;i++)rss+=(A*u[i]+B*v[i]+C-y[i])**2;
+   return {z,rss,A,B,C,t,s}
+  }
+  const byCost=(a,b)=>a.rss-b.rss;
+  // Multi-start simplex refinement. A different initial point for each lifetime.
+  function refine(start,delta){
+   const vs=[start];
+   for(let i=0;i<order;i++){
+    let z=start.z.slice();z[i]+=delta;
+    let trial1=trial(z);if(!isFinite(trial1.rss)){z=z.slice();z[i]-=2*delta;trial1=trial(z)}
+    vs.push(trial1)
+   }
+   for(let step=0;step<160;step++){
+    vs.sort(byCost);
+    const worst=vs[order],best=vs[0];
+    if(vs.slice(1).every(o=>o.z.every((p,j)=>Math.abs(p-best.z[j])<1e-9)))break;
+    const c=best.z.map((p,j)=>order===1?p:(p+vs[1].z[j])/2);
+    const stepTo=k=>trial(c.map((w,j)=>w+(w-worst.z[j])*k));
+    const r=stepTo(1);
+    if(r.rss<best.rss){let e=stepTo(2);vs[order]=e.rss<r.rss?e:r}
+    else if(r.rss<vs[order-1].rss)vs[order]=r;
+    else{
+     const t=stepTo(r.rss<worst.rss?.5:-.5);
+     if(t.rss<Math.min(worst.rss,r.rss))vs[order]=t;
+     else for(let j=1;j<=order;j++)vs[j]=trial(vs[j].z.map((w,k)=>(w+best.z[k])/2))
+    }
+   }
+   return vs.sort(byCost)[0]
+  }
+  const grid=[],count=order===1?35:22,dl=(high-low)/count;
+  for(let i=0;i<=count;i++){
+   if(order===1)grid.push(trial([low+i*dl]));
+   else for(let j=i+1;j<=count;j++)grid.push(trial([low+i*dl,low+j*dl]))
+  }
+  const seeds=grid.filter(c=>Number.isFinite(c.rss)).sort(byCost).slice(0,order===1?1:4);
+  if(!seeds.length)throw Error(tr('该区间不支持正振幅衰减，请从峰后开始或改用更简单的模型。'));
+  const best=seeds.map(t=>refine(t,dl*.28)).sort(byCost)[0];
+  const {A,B,C,t,s}=best,base=mean+C*ys,a1=A*ys,a2=B*ys,t1=t*span,t2=s*span;
+  if(best.z.some(p=>p-low<1e-4||high-p<1e-4)||order===2&&(s/t<1.04||Math.min(A,B)<1e-5*(A+B)))throw Error(tr('时间常数触及边界或两分量无法区分。请调整范围或改用单指数。'));
+  if(t<dx||s>1&&order===2||t>1)note=tr('存在短于采样间隔或长于观察窗口的寿命，估计可能不稳定。');
+  if(order===2&&(s/t<1.25||Math.min(A,B)<.01*(A+B)))note+=tr(' 两分量区分度较低，请同时检查单指数。');
+  if(Math.max(...a.map(p=>p[1]))-a[0][1]>ys*.15)note+=tr(' 选区可能含上升段。');
+  shift=Math.abs(lo/t1)>18?lo:0;
+  params={base,A1:a1*Math.exp((lo-shift)/t1),tau1:t1};
+  if(order===2)Object.assign(params,{A2:a2*Math.exp((lo-shift)/t2),tau2:t2});
+  predict=p=>base+a1*Math.exp(-(p-lo)/t1)+(order===2?a2*Math.exp(-(p-lo)/t2):0)
+ }
+ const rows=a.map(([p,q])=>{let v=predict(p);return [p,q,v,q-v]});
+ const sse=rows.reduce((s,r)=>s+r[3]**2,0),sst=rows.reduce((s,r)=>s+(r[1]-mean)**2,0);
+ let r2=1-sse/sst,rmse=Math.sqrt(sse/n);
+ if(![...Object.values(params),r2,rmse].every(Number.isFinite))throw Error(tr('数值范围过大，请换用其他单位。'));
+ const p=Object.keys(params).length,reduced=sse/(n-p),adjusted=1-(1-r2)*(n-1)/(n-p);
+ const se=parameterErrors(rows,params,shift,reduced);
+ if(!se)note+=tr(' 参数相关性过高，未报告标准误差。');
+ return {kind,n,lo,hi,params,shift,rows,predict,r2,rmse,note,se,reduced,adjusted}
+}
+// Local covariance for unweighted fits, via a column-scaled QR decomposition of the Jacobian.
+function parameterErrors(rows,par,shift,variance){
+ const names=Object.keys(par),p=names.length;
+ const cols=names.map(()=>new Float64Array(rows.length));
+ for(let i=0;i<rows.length;i++){
+  const x=rows[i][0],u=x-shift;
+  if(p===2){cols[0][i]=x;cols[1][i]=1;continue}
+  cols[0][i]=1;
+  for(let j=1;j<=(p-1)/2;j++){
+   const t=par['tau'+j],v=Math.exp(-u/t);
+   cols[j*2-1][i]=v;cols[j*2][i]=par['A'+j]*v*(u/t)/t
+  }
+ }
+ const dot=(a,b)=>{let sum=0;for(let i=0;i<a.length;i++)sum+=a[i]*b[i];return sum};
+ const R=names.map(()=>new Float64Array(p)),inv=names.map(()=>new Float64Array(p));
+ const norms=cols.map(c=>Math.sqrt(dot(c,c)));
+ for(let j=0;j<p;j++){
+  const v=cols[j];
+  if(!norms[j]||!Number.isFinite(norms[j]))return null;
+  for(let i=0;i<v.length;i++)v[i]/=norms[j];
+  for(let a=0;a<2;a++)for(let k=0;k<j;k++){
+   const proj=dot(cols[k],v);R[k][j]+=proj;
+   for(let i=0;i<v.length;i++)v[i]-=cols[k][i]*proj
+  }
+  R[j][j]=Math.sqrt(dot(v,v));if(!(R[j][j]>1e-10))return null;
+  for(let i=0;i<v.length;i++)v[i]/=R[j][j]
+ }
+ for(let j=0;j<p;j++)for(let i=j;i>=0;i--){
+  let v=+(i===j);for(let k=i+1;k<=j;k++)v-=R[i][k]*inv[k][j];
+  inv[i][j]=v/R[i][i]
+ }
+ const errors=inv.map((row,i)=>Math.sqrt(variance*dot(row,row))/norms[i]);
+ if(!errors.every(Number.isFinite))return null;
+ return Object.fromEntries(names.map((key,i)=>[key,errors[i]]))
+}
+
+
+function fitDefaults(){return {k:-1,kind:'line',table:false,showKey:false,dashed:false,keyX:null,keyY:null,min:'',max:'',equation:true,quality:true,color:'#c43b24',width:1.4,size:10,posX:null,posY:null}}
+const modelLabels={line:'线性拟合',one:'荧光寿命 · 单指数',two:'荧光寿命 · 双指数'};
+const fitNumber=(v,n=6)=>Number(v.toPrecision(n)).toString().replace(/e\+/,'e');
+const r2str=v=>v<1&&v>.999995?v.toPrecision(9):v.toFixed(5);
+let fitCache=null;
+function fitted(){
+ const f=m.fit,s=m.series.find(s=>s.k===f.k);
+ if(!s)return null;
+ const key=[uiLang,f.kind,f.min,f.max,m.x,s.k].join('|');
+ if(fitCache&&fitCache.d===d&&fitCache.key===key)return fitCache.result;
+ let result;
+ try{
+  if(f.min!==''&&f.max!==''&&f.min>=f.max)throw Error(tr('起点必须小于终点。'));
+  const points=d.r.filter(r=>r[m.x]!==null&&r[s.k]!==null&&(f.min===''||r[m.x]>=f.min)&&(f.max===''||r[m.x]<=f.max)).map(r=>[r[m.x],r[s.k]]);
+  result=regress(points,f.kind)
+ }catch(err){result={error:err.message}}
+ fitCache={d,key,result};return result
+}
+function fitText(g,showEq=true,showR=true){
+ let lines=[],p=g.params,F=v=>fitNumber(v,6),u=figureLabel(m.a.title,'X').match(/[(（]([^()（）]+)[)）]/)?.[1]||'';
+ if(showEq){
+  if(g.kind==='line')lines=['y = '+F(p.slope)+'x '+(p.intercept<0?'− ':'+ ')+F(Math.abs(p.intercept))];
+  else {
+   const arg=g.shift===0?'t':'(t '+(g.shift>0?'− ':'+ ')+F(Math.abs(g.shift))+')';
+   lines.push('I = '+F(p.base)+' + '+F(p.A1)+' exp(−'+arg+'/'+F(p.tau1)+')');
+   if(g.kind==='two')lines.push('     + '+F(p.A2)+' exp(−'+arg+'/'+F(p.tau2)+')');
+   lines.push((g.kind==='one'?'τ':'τ₁')+' = '+F(p.tau1)+' '+u+(g.kind==='two'?'     τ₂ = '+F(p.tau2)+' '+u:''))
+  }
+ }
+ if(showR)lines.push('R² = '+r2str(g.r2)+'     n = '+g.n);
+ return lines
+}
+function fitOverlay(X,Y,px,py,L,T,R,B,W,H,lx,ly,lw,lh,m){
+ const f=m.fit,g=fitted(),s=m.series.find(s=>s.k===f.k);
+ if(!s?.show||!g)return {svg:''};
+ if(g.error)return {svg:'',warn:g.error};
+ const a=Math.max(g.lo,Math.min(X.invert(0),X.invert(1))),b=Math.min(g.hi,Math.max(X.invert(0),X.invert(1)));
+ if(!(a<b))return {svg:'',warn:tr('当前坐标范围外有拟合结果。')};
+ let path='',move=true;
+ for(let i=0;i<=520;i++){
+  const x=m.a.log?a*(b/a)**(i/520):a+(b-a)*i/520,y=g.predict(x);
+  if(m.b.log&&y<=0){move=true;continue}
+  path+=(move?'M':'L')+px(x)+' '+py(y);move=false
+ }
+ let svg='<g data-kind="fit"><path clip-path="url(#plotregion)" d="'+path+'" fill="none" stroke="'+f.color+'" stroke-width="'+f.width+'" stroke-linejoin="round" stroke-linecap="round" '+(f.dashed?'stroke-dasharray="'+f.width*1.9+' '+f.width*2.8+'"':'')+'/></g>';
+ if(f.showKey)svg+=fitKey(s,L,T,R,B,W,H);
+ if(f.table)return {svg:svg+parameterTable(g,s,L,T,R,B,W,H),warn:g.note};
+ const lines=fitText(g,f.equation,f.quality);
+ if(lines.length){
+  const fs=Math.min(f.size,(R-L-18)/Math.max(...lines.map(t=>widthOf(t,1))),(B-T-14)/(lines.length*1.37));
+  const w=Math.max(...lines.map(t=>widthOf(t,fs)))+12,h=fs*1.37*lines.length+8;
+  const choices=[[R-w-5,T+5],[L+5,T+5],[R-w-5,B-h-5],[L+5,B-h-5]];
+  const weight=choices.map(([x,y])=>{
+   let score=m.legend&&x<lx+lw&&x+w>lx&&y<ly+lh&&y+h>ly?10000:0;
+   for(let s of m.series.filter(t=>t.show)){
+    const stride=Math.max(1,Math.floor(d.r.length/500));
+    for(let i=0;i<d.r.length;i+=stride){
+     let r=d.r[i];if(r[m.x]===null||r[s.k]===null)continue;
+     const u=px(r[m.x]),v=py(r[s.k]);if(u>x-3&&u<x+w+3&&v>y-3&&v<y+h+3)score++
+    }
+   }
+   return score
+  });
+  let [x,y]=choices[weight.indexOf(Math.min(...weight))];
+  if(f.posX!==null)x=clip(f.posX*W,0,W-w);
+  if(f.posY!==null)y=clip(f.posY*H,0,H-h);
+  Object.assign(geometry,{fitBox:{x,y,w,h}});
+  svg+='<g data-kind="fit" data-drag="formula"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+(m.transparent?'transparent':'#fff')+'" opacity=".88"/>';
+  lines.forEach((line,i)=>{svg+='<text x="'+(x+6)+'" y="'+(y+4+fs*(1+i*1.37))+'" font-size="'+fs+'" fill="#18222e">'+esc(line)+'</text>'});
+  svg+='</g>'
+ }
+ return {svg,warn:g.note}
+}
+function fitPanel(){
+ const f=m.fit,s=m.series[sel],g=fitted();
+ let str='<h2>'+tr('自动拟合')+'</h2><label>'+tr('数据系列')+'<select id="fitSeries">'+opt(m.series.map((t,i)=>[i,t.name+(t.show?'':tr(' · 已隐藏'))]),sel)+'</select></label><label class="topgap">'+tr('模型')+'<select id="fitKind">'+opt(Object.entries(modelLabels).map(([k,v])=>[k,tr(v)]),f.kind)+'</select></label>';
+ str+=pair(num('fit.min',tr('X 起点'),-1e100,1e100,'any'),num('fit.max',tr('X 终点'),-1e100,1e100,'any'))+
+ '<div class="fitActions"><button data-do="range">'+tr('框选范围')+'</button><button data-do="whole">'+tr('全区间')+'</button>'+(f.kind!=='line'?'<button data-do="peak">'+tr('峰后')+'</button>':'')+'</div>'+
+ '<button class="flat" data-do="originFit" style="margin-top:8px">'+tr('实测线 + 虚线拟合 + 参数表')+'</button>'+
+ '<button class="primary fitRun" data-do="calculate">'+tr('拟合所选曲线')+'</button>';
+ if(g&&f.k===s.k){
+  if(g.error)str+='<p class="fitWarn">'+esc(g.error)+'</p>';
+  else{
+   const r=g.rows,M=Math.max(...r.map(v=>Math.abs(v[3])))||1;
+   const path=r.map((v,i)=>(i?'L':'M')+rnd(4+(v[0]-g.lo)/(g.hi-g.lo)*212)+' '+rnd(27-23*v[3]/M)).join('');
+   str+='<div class="results"><strong>R²　'+r2str(g.r2)+'</strong><small>n = '+g.n+'　 RMSE = '+fitNumber(g.rmse,5)+'</small><div>'+fitText(g,true,false).map(esc).join('<br>')+'</div><small>X　'+fitNumber(g.lo)+' — '+fitNumber(g.hi)+'</small><svg viewBox="0 0 220 54" role="img" aria-label="'+tr('残差随 X 的变化')+'"><path d="M2 27H218" stroke="#9ea7af" stroke-dasharray="3 2"/><path d="'+path+'" stroke="#3457bc" stroke-width=".85" fill="none"/></svg><small>'+tr('残差　±')+fitNumber(M,4)+'</small></div>';
+   if(g.note||!s.show)str+='<p class="fitWarn">'+esc(s.show?g.note:tr('此曲线已隐藏，取消隐藏后可显示拟合线。'))+'</p>';
+   str+='<button class="flat" data-do="fitcsv">'+tr('导出参数、拟合值和残差 CSV')+'</button>'
+  }
+  str+='<button class="link danger" data-do="clearFit">'+tr('移除本图拟合')+'</button>'
+ }
+ str+=hr+pair(check('fit.table',tr('参数表')),check('fit.showKey',tr('双图例')))+check('fit.dashed',tr('虚线拟合'))+pair(check('fit.equation',tr('显示方程')),check('fit.quality',tr('显示 R²')))+pair(field('fit.color',tr('拟合线颜色'),'color'),num('fit.width',tr('线宽 (pt)'),.1,8,.1))+num('fit.size',tr('方程或表格字号 (pt)'),5,30,.5)+'<p>'+tr('拖动图中公式、表格或双图例调整位置。每张图保留一组拟合，替换前可另存项目。')+'</p><p>'+tr('只使用选区内原始有效点，等权最小二乘，包含截距或常数背景。')+(f.kind==='line'?'':tr('正振幅，τ 与 X 同单位。未做仪器响应去卷积，请检查峰后范围和残差。'))+'</p>';
+ return str
+}
+function openFit(){
+ if(m.water.on){remember();m.water.on=false}
+ const s=m.series.findIndex(t=>t.k===m.fit.k);
+ if(s>=0)sel=s;
+ if(m.fit.k===-1&&/time|时间/i.test(m.a.title)&&m.fit.kind==='line')m.fit.kind='one';
+ setMode('select');tab='fit';refresh();$('right').scrollTop=0
+}
+function runFit(range=''){
+ const f=m.fit,s=m.series[sel];
+ if(range==='whole'||range==='peak')f.min=f.max='';
+ if(range==='peak'){
+  let best=-Infinity;for(let row of d.r)if(row[m.x]!==null&&row[s.k]!==null&&row[s.k]>best){best=row[s.k];f.min=row[m.x]}
+ }
+ if(f.k!==s.k){f.posX=f.posY=null}
+ f.k=s.k;s.show=true;m.water.on=false;tab='fit';refresh()
+}
+function resultFile(){
+ let g=fitted();if(!g||g.error)return;
+ const text=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+ const rows=[['Series',text(m.series.find(s=>s.k===m.fit.k).name)],['X',text(m.a.title)],['Y',text(m.b.title)],['Model',text(englishUI[modelLabels[g.kind]])],['X_min',g.lo],['X_max',g.hi],['N',g.n],['R2',g.r2],['RMSE',g.rmse],['Time_shift',g.shift],...Object.entries(g.params),...Object.entries(g.se||{}).map(([k,v])=>['SE_'+k,v]),['Reduced Chi-Sqr',g.reduced],['Adjusted R2',g.adjusted],['Note',text(g.note)],[],['X','Y','Fitted','Residual'],...g.rows];
+ download(new Blob(['\uFEFF'+rows.map(r=>r.join(',')).join('\r\n')],{type:'text/csv'}),filename('-fit.csv'))
+}
+function fitAction(a){
+ if(a==='originFit'){
+  remember();decayStyle(m,m.series[sel]);runFit();return true
+ }
+ if(a==='fitcsv'){resultFile();return true}
+ if(a==='range'){
+  if(!geometry)return true;
+  setMode('range');$('hint').textContent=tr('在画布上水平拖选 X 区间 · Esc 取消');return true
+ }
+ if(a==='clearFit'){remember();m.fit.k=-1;refresh();return true}
+ if(!['calculate','whole','peak'].includes(a))return false;
+ remember();runFit(a);return true
+}
+function startRange(e,p){
+ const g=geometry,x=clip(p.x*g.W,g.L,g.R);
+ const box=document.createElement('div');box.className='rangeBox';box.style.top=g.T/g.H*100+'%';box.style.height=g.ph/g.H*100+'%';
+ $('sheet').append(box);drag={which:'range',g,x,box,stop:x};$('sheet').setPointerCapture(e.pointerId)
+}
+function moveRange(p){
+ const {g,x,box}=drag;drag.stop=clip(p.x*g.W,g.L,g.R);
+ box.style.left=Math.min(x,drag.stop)/g.W*100+'%';box.style.width=Math.abs(x-drag.stop)/g.W*100+'%';
+ const v=[x,drag.stop].map(q=>g.X.invert((q-g.L)/g.pw)).sort((a,b)=>a-b);
+ $('hint').textContent='X　'+v.map(q=>fitNumber(q,7)).join(' – ');drag.val=v
+}
+function endDrag(e){
+ const r=drag;drag=null;
+ if(!r||r.which!=='range')return;
+ r.box.remove();setMode('select');
+ if(e?.type!=='pointerup'||!r.val||Math.abs(r.stop-r.x)<1)return;
+ remember();[m.fit.min,m.fit.max]=r.val;runFit()
+}
+
+
+function decayStyle(state,s){
+ Object.assign(state,{face:journalFace(state.journal),w:125,h:95.65,labelSize:15.5,tickSize:11.6,legendSize:10.5,bold:true,boldTick:true,tick:'out',minor:1,frame:true,axisWidth:1.9,grid:false,legend:false});
+ Object.assign(s,{type:'line',width:.72,dash:'solid',color:'#28b9fa'});
+ Object.assign(state.fit,{table:true,showKey:true,dashed:true,size:6.5,width:2.65,color:'#1722f7',posX:null,posY:null,keyX:null,keyY:null,equation:true,quality:true})
+}
+function parameterTable(g,s,L,T,R,B,W,H){
+ const f=m.fit,isLine=g.kind==='line',dual=g.kind==='two';
+ const short=(v)=>Math.abs(v)>=1e6||Math.abs(v)<1e-5&&v!==0?v.toExponential(4):v.toFixed(5).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+ const label={base:'y0',A1:'A1',tau1:'t1',A2:'A2',tau2:'t2',slope:'Slope',intercept:'Intercept'};
+ const body=[['Model',isLine?'Linear':dual?'ExpDec2':'ExpDec1']];
+ if(f.equation){
+  const arg=g.shift===0?'x':'(x − x0)';
+  if(isLine)body.push(['Equation','y = kx + b']);
+  else body.push(['Equation','y = A1*exp(−'+arg+'/t1)'+(dual?' + A2*exp(−'+arg+'/t2)':''),'+ y0']);
+  if(g.shift)body.push(['x0',fitNumber(g.shift)])
+ }
+ const col=s.k<26?String.fromCharCode(65+s.k):String.fromCharCode(64+Math.floor(s.k/26))+String.fromCharCode(65+s.k%26);
+ body.push(['Plot',col]);
+ for(const [name,v] of Object.entries(g.params))body.push([label[name],short(v)+(g.se?'  ±  '+short(g.se[name]):'')]);
+ body.push(['Reduced Chi-Sqr',short(g.reduced)]);
+ if(f.quality)body.push(['R-Square (COD)',r2str(g.r2)],['Adj. R-Square',r2str(g.adjusted)]);
+ const n=body.reduce((sum,row)=>sum+row.length-1,0);
+ const fs=Math.min(f.size,(R-L)*.83/25.9,(B-T)*(f.showKey?.7:.92)/(n*1.37)),w=25.9*fs,rh=fs*1.37,h=n*rh;
+ const x=clip(f.posX===null?(isLine?L+6:R-(R-L)*.05-w):f.posX*W,0,W-w);
+ const y=clip(f.posY===null?Math.min(B-h-3,T+(f.showKey?(B-T)*.25:7)):f.posY*H,0,H-h);
+ geometry.fitBox={x,y,w,h};
+ const div=x+.315*w;
+ let svg='<g data-kind="fit" data-drag="formula"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent"/>';
+ function rule(x0,y0,x1,y1,tone='#aab0b4'){
+  svg+='<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'" stroke="'+tone+'" stroke-width=".36"/>'
+ }
+ function cell(u,v,msg,limit,anchor){
+  const size=fs*Math.min(1,limit/Math.max(1,widthOf(msg,fs)));
+  svg+='<text x="'+u+'" y="'+(v+size*.34)+'" text-anchor="'+anchor+'" font-size="'+size+'">'+esc(msg)+'</text>'
+ }
+ rule(x,y,x,y+h,'#151719');rule(div,y,div,y+h);
+ let top=y;
+ body.forEach(([heading,...values],i)=>{
+  rule(x,top,x+w,top,i?'#aab0b4':'#151719');
+  cell(x+1.5,top+rh*values.length*.5,heading,.315*w-3,'start');
+  values.forEach((v,j)=>cell((div+x+w)/2,top+(j+.5)*rh,v,.685*w-4,'middle'));
+  top+=rh*values.length
+ });
+ return svg+'</g>'
+}
+function fitKey(s,L,T,R,B,W,H){
+ const f=m.fit,fs=Math.min(m.legendSize,(R-L)*.07,(B-T)*.066);
+ const label=m.series.length>1?s.name:'Measured curve';
+ const sw=fs*2.45,tw=Math.max(widthOf(label,fs),widthOf('Fitted curve',fs)),w=sw+fs*.32+tw,h=fs*2.55;
+ let x=clip(f.keyX===null?R-w-(R-L)*.07:f.keyX*W,0,W-w);
+ let y=clip(f.keyY===null?T+(B-T)*.046:f.keyY*H,0,H-h);
+ geometry.keyBox={x,y,w,h};
+ let svg='<g data-kind="fit" data-drag="fitKey"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent"/>';
+ for(let i=0;i<=1;i++){
+  const v=y+fs*(.66+1.29*i),t=i?f:s;
+  if(i||s.type!=='dots')svg+='<path d="M'+x+' '+v+'h'+sw+'" stroke-linecap="round" stroke="'+t.color+'" stroke-width="'+t.width+'" '+(i&&f.dashed?'stroke-dasharray="'+(f.width*1.9)+' '+(f.width*2.8)+'"':'')+'/>';
+  if(!i&&s.type!=='line')svg+=symbol(s.shape,x+sw/2,v,s.size/2,s.color,s.open,1);
+  svg+='<text x="'+(x+sw+fs*.3)+'" y="'+(v+.33*fs)+'" font-size="'+fs+'">'+esc(i?'Fitted curve':label)+'</text>'
+ }
+ return svg+'</g>'
+}
+
+function waterDefaults(){return {on:false,depth:27,rise:51,opacity:94,fill:true,walls:true,guide:true,scale:true,reverse:false,order:'peak',palette:'rainbow'}}
+function waterfallPanel(){
+ return '<h2>'+tr('三维瀑布图')+'</h2>'+field('water.order',tr('前排 → 后排'),[['peak',tr('峰值从低到高')],['data',tr('按数据系列排列')]])+check('water.reverse',tr('反转样品顺序'))+hr+
+ '<h2>'+tr('视角与层距')+'</h2>'+pair(num('water.depth',tr('水平纵深 (%)'),4,48,1),num('water.rise',tr('层间展开 (%)'),20,75,1))+
+ '<p>'+tr('拖动画布空白处改变视角，或输入精确比例。')+'</p>'+hr+
+ field('water.palette',tr('着色方案'),[['rainbow',tr('彩虹 · 经典')],['series',tr('使用曲线自定义颜色')]])+pair(check('water.fill',tr('峰下填色')),num('water.opacity',tr('不透明度 (%)'),0,100,1))+
+ check('water.walls',tr('蓝色侧墙与浅黄背墙'))+check('water.guide',tr('显示网格'))+check('water.scale',tr('显示强度刻度'))+check('legend',tr('显示样品标签'))+
+ hr+'<p>'+tr('曲线使用相同强度标尺，未按峰值归一化。标签是系列名称。可在左栏隐藏曲线或修改名称。拟合和误差棒只在二维图显示。')+'</p><br><button class="flat" data-do="waterReset">'+tr('恢复三维默认视角')+'</button><br><br><button class="flat" data-do="flat">'+tr('返回二维曲线')+'</button>'
+}
+function toggleWater(on){
+ if(on&&!m.water.on&&m.series.filter(s=>s.show).length<2)say(tr('当前只有一条可见曲线，建议选择两条以上。'));
+ if(on!==m.water.on){remember();m.water.on=on}
+ tab=on?'water':'curve';refresh();$('right').scrollTop=0
+}
+function waterfall(m=figureView()){
+ const w=m.water,W=m.w*72/25.4,H=m.h*72/25.4,ts=m.tickSize,fs=m.labelSize;
+ const valid=(v,c)=>Number.isFinite(v)&&(!c.log||v>0);
+ let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,n=0,skipped=0;
+ const curves=m.series.map((s,i)=>({...s,i,peak:-Infinity})).filter(s=>s.show);
+ if(!curves.length)throw Error(tr('请先显示至少一条曲线。'));
+ for(let s of curves)for(let r of d.r){
+  const x=r[m.x],y=r[s.k];if(!valid(x,m.a)||!valid(y,m.b)){skipped++;continue}
+  xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);
+  if(m.a.min!==''&&x<m.a.min||m.a.max!==''&&x>m.a.max)continue;
+  ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);s.peak=Math.max(s.peak,y);n++
+ }
+ if(!n)throw Error(tr('当前范围内没有可绘制的点。'));
+ if(w.order==='peak')curves.sort((a,b)=>a.peak-b.peak);
+ if(w.reverse)curves.reverse();
+ const N=curves.length,xa={...m.a},ya={...m.b};
+ if(!xa.log&&xmin<xmax){if(xa.min==='')xa.min=xmin;if(xa.max==='')xa.max=xmax;if(xa.anchor==='')xa.anchor=0}
+ if(!ya.log&&!ya.reverse){
+  if(ya.min==='')ya.min=Math.min(0,ymin);if(ya.max==='')ya.max=ymax+Math.max(1e-90,ymax-ya.min)*.075;
+  if(ya.anchor==='')ya.anchor=0
+ }
+ const X=scale(xa,xmin,xmax,'X'),Y=scale(ya,ymin,ymax,'Y');
+ const T=(m.title?m.titleSize*1.55:0)+ts+3,B=H-ts*1.6-fs*1.7-6;
+ const rise=(B-T)*w.rise/100,ph=B-T-rise,step=rise/Math.max(N-1,1);
+ const ls=Math.min(m.legendSize,step*.85),nameW=Math.max(m.legend?Math.max(...curves.map(s=>widthOf(s.name,ls)))+13:6,w.scale?Math.max(...Y.ticks.map(t=>widthOf(t[1],ts*.86)))+10:6);
+ const L=Math.max(12,ts*1.7),end=W-nameW-fs*1.6-6,deep=(end-L)*w.depth/100,pw=end-deep-L,R=L+pw;
+ if(ph<24||pw<55||ls<2.4)throw Error(tr('三维画布太小，请增大图幅或减少系列。'));
+ const col=['#ce198d','#e83829','#f4771c','#e7a10b','#508924','#32ae40','#96c400','#edc719','#2437c5','#dd1820'];
+ const pair=(x,y)=>rnd(x)+','+rnd(y);
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+m.w+'mm" height="'+m.h+'mm" viewBox="0 0 '+W+' '+H+'" font-family="'+esc(m.face)+', Microsoft YaHei, sans-serif" fill="#17191e" role="img"><title>'+esc(m.title||m.name)+'</title>';
+ if(!m.transparent)svg+='<rect width="100%" height="100%" fill="white"/>';
+ function line(x,y,a,b,weight=m.axisWidth*.75,color='#222b36'){
+  svg+='<path d="M'+pair(x,y)+'L'+pair(a,b)+'" stroke="'+color+'" fill="none" stroke-width="'+weight+'"/>'
+ }
+ function txt(x,y,s,size,anchor='middle',angle=0,bold=false){
+  svg+='<text transform="translate('+rnd(x)+' '+rnd(y)+') rotate('+angle+')" y="'+rnd(.33*size)+'" text-anchor="'+anchor+'" font-weight="'+(bold?700:400)+'" font-size="'+size+'">'+esc(s)+'</text>'
+ }
+ function wall(points,fill){svg+='<polygon points="'+points.map(([x,y])=>pair(x,y)).join(' ')+'" fill="'+fill+'" stroke="#263341" stroke-width="'+m.axisWidth*.74+'"/>'}
+ wall([[L,B],[L+deep,B-rise],[end,B-rise],[R,B]],m.transparent?'none':'#fff');
+ wall([[L,B],[L,B-ph],[L+deep,T],[L+deep,B-rise]],w.walls?'#58bff2':'none');
+ wall([[L+deep,T],[end,T],[end,B-rise],[L+deep,B-rise]],w.walls?'#fff6c8':'none');
+ const xt=X.ticks.filter((_,i,v)=>i%Math.max(1,Math.ceil(v.length*ts*3.15/pw))===0);
+ const yt=Y.ticks.filter((_,i,v)=>i%Math.max(1,Math.ceil(v.length*ts*1.46/ph))===0).map(([v,t])=>[v,t.replace(/e([−\d]+)/,(_,exp)=>'×10'+exp.replace(/[−\d]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789−'.indexOf(c)]))]);
+ const light=(x,y,a,b)=>line(x,y,a,b,.38,'#94a3ae');
+ if(w.guide){
+  for(const [v] of xt){let x=L+X.fraction(v)*pw;light(x,B,x+deep,B-rise);light(x+deep,B-rise,x+deep,T)}
+  for(const [v] of yt){let y=B-Y.fraction(v)*ph;light(L,y,L+deep,y-rise);light(L+deep,y-rise,end,y-rise)}
+ }
+ const labelZ=Math.min(ts*.86,ph/Math.max(1,yt.length)*.8);
+ if(w.scale)for(const [v,s] of yt){
+  const y=B-rise-Y.fraction(v)*ph;
+  if(m.legend&&y>B-rise-ls*1.3)continue;
+  line(end-3,y,end,y);txt(end+4,y,s,labelZ,'start')
+ }
+ const zero=m.b.log?0:clip(Y.fraction(0),0,1);
+ for(let j=N-1;j>=0;j--){
+  const s=curves[j],f=N===1?0:j/(N-1),u=L+deep*f,v=B-rise*f;
+  const color=w.palette==='series'?s.color:col[Math.round(f*(col.length-1))];
+  if(w.guide){light(u,v,u,v-ph);light(u,v,u+pw,v)}
+  let lineD='',fillD='',run='',x0=0,x1=0;
+  function finish(){
+   if(!run)return;
+   lineD+=run;fillD+=run+'L'+pair(x1,v-zero*ph)+'L'+pair(x0,v-zero*ph)+'Z';run=''
+  }
+  for(const r of d.r){
+   const x=r[m.x],y=r[s.k];
+   if(!valid(x,m.a)||!valid(y,m.b)){finish();continue}
+   const frac=X.fraction(x);
+   if(frac< -1e-9||frac>1+1e-9){finish();continue}
+   x1=u+frac*pw;
+   if(!run)x0=x1;
+   run+=(run?'L':'M')+pair(x1,v-clip(Y.fraction(y),-100,101)*ph)
+  }
+  finish();
+  svg+='<defs><clipPath id="layer'+j+'"><rect x="'+(u-.4)+'" y="'+(v-ph-.5)+'" width="'+(pw+.8)+'" height="'+(ph+1)+'"/></clipPath></defs>';
+  svg+='<g data-kind="curve" data-id="'+s.i+'"><g clip-path="url(#layer'+j+')">';
+  if(w.fill)svg+='<path d="'+fillD+'" fill="'+color+'" opacity="'+(w.opacity/100)+'"/>';
+  svg+='<path d="'+lineD+'" stroke="'+color+'" stroke-width="'+s.width+'" stroke-linejoin="round" fill="none"/>';
+  svg+='</g>';
+  if(m.legend){line(u+pw,v,u+pw+3,v,.6);txt(u+pw+6,v,s.name,ls,'start')}
+  svg+='</g>'
+ }
+ svg+='<g data-kind="axis" data-id="a">';
+ for(const [v,s] of xt){
+  const x=L+X.fraction(v)*pw;line(x,B,x,B+3);txt(x,B+ts*.96,s,ts,'middle',0,m.boldTick)
+ }
+ svg+='</g><g data-kind="label" data-id="a" data-drag="a">';
+ txt(L+pw/2+m.a.dx,H-fs*.85+m.a.dy,m.a.title,fs,'middle',0,m.bold);
+ svg+='</g><g data-kind="label" data-id="b" data-drag="b">';
+ txt(W-fs*.93+m.b.dx,(T+B)/2+m.b.dy,m.b.title,Math.min(fs,fs*(B-T)/Math.max(1,widthOf(m.b.title,fs,m.bold))),'middle',-90,m.bold);
+ svg+='</g><g data-kind="label" data-id="title" data-drag="title">';
+ txt(W/2+m.titleX,m.titleSize*.9+m.titleY,m.title,m.titleSize,'middle',0,true);svg+='</g>';
+ m.notes.forEach((t,i)=>{svg+='<g data-kind="note" data-id="'+i+'" data-drag="note" fill="'+t.color+'">';txt(t.x*W,t.y*H,t.text,t.size,'middle',t.angle,t.bold);svg+='</g>'});
+ geometry={W,H,n,X,Y,L,R,T,B,pw,ph,water:true};
+ const alerts=[];if(ls<5&&m.legend)alerts.push(tr('层间标签较小，请增加画布高度或层间展开'));
+ if(skipped)alerts.push(tr('无效值已断线'));
+ $('alert').textContent=alerts.join(' · ');$('alert').hidden=!alerts.length;
+ return svg+'</svg>'
+}
+
+// Geometry is expressed in typographic points, independently of the preview scale.
+const measure=document.createElement('canvas').getContext('2d');
+function widthOf(s,size,bold=false){measure.font=(bold?'bold ':'')+size+'px "'+m.face+'", "Microsoft YaHei", sans-serif';return measure.measureText(s).width}
+function isWaveNumber(s){return /wave[\s-]*number|波数|cm\s*(?:\^?\s*[-−]\s*1|⁻¹)|1\s*\/\s*cm/i.test(s||'')}
+function niceStep(raw){
+ const base=10**Math.floor(Math.log10(raw));
+ return ([1,1.5,2,2.5,5,10].find(n=>n*base>=raw*(1-1e-10))||10)*base
+}
+function scale(conf,lo,hi,which,opts={}){
+ const log=conf.log,trans=log?Math.log10:x=>x,inv=log?x=>10**x:x=>x;
+ if(!Number.isFinite(lo)||!Number.isFinite(hi))throw Error(which+tr(' 轴没有可绘制的值'));
+ let a=trans(lo),b=trans(hi);
+ if(a===b){let pad=log?.5:Math.abs(a)*.12||1;a-=pad;b+=pad}
+ const autoLo=conf.min==='',autoHi=conf.max==='';
+ const ir=which==='X'&&!log&&isWaveNumber(conf.title)&&!opts.markers&&hi>lo;
+ if(!autoLo)a=trans(conf.min);
+ if(!autoHi)b=trans(conf.max);
+ const interval=b-a;
+ if(interval>0&&!log){
+  // A tick is not an axis limit. Round bounds on a finer grid than the tick spacing.
+  const q=ir?10**Math.floor(Math.log10(interval/100)):niceStep(interval/(which==='X'?70:25));
+  const pad=ir?0:interval*(which==='X'?(opts.markers ? .028 : .009):.04);
+  function outer(value,sign){
+   const near=Number((Math.round(value/q)*q).toPrecision(14));
+   if(ir&&near===value)return value;
+   const v=sign>0?Math.ceil((value+pad)/q-1e-10)*q:Math.floor((value-pad)/q+1e-10)*q;
+   const bound=Number(v.toPrecision(14));
+   return sign>0?Math.max(bound,value):Math.min(bound,value)
+  }
+  if(autoLo)a=outer(a,-1);
+  if(autoHi)b=outer(b,1)
+ }else if(log){
+  if(autoLo)a=Math.floor(a-interval*.035);
+  if(autoHi)b=Math.ceil(b+interval*.035)
+ }
+ if(!Number.isFinite(b-a)||b<=a)throw Error(which+tr(' 轴范围无效，请检查上下限及对数设置'));
+ const slots=ir?Math.min(9,Math.max(3,Math.floor((opts.width||270)/(m.tickSize*3.15)))):which==='Y'?8:6;
+ const step=log?Math.max(1,Math.ceil((b-a)/8)):conf.step||niceStep((b-a)/slots);
+ if(step<=0||!isFinite(step)||(b-a)/step>60)throw Error(which+tr(' 轴主刻度间距过小'));
+ const fraction=v=>conf.reverse?(b-trans(v))/(b-a):(trans(v)-a)/(b-a);
+ const invert=f=>inv(a+(conf.reverse?1-f:f)*(b-a));
+ const anchor=conf.anchor!==''?conf.anchor:autoLo?0:a;
+ const ticks=[],sub=[],start=log?Math.ceil(a):anchor+Math.ceil((a-anchor)/step-1e-10)*step;
+ if(!Number.isFinite(start)||(!log&&start>b))throw Error(which+tr(' 轴范围内没有主刻度，请调整刻度基准或间隔。'));
+ function tick(u){
+  let v=Math.abs(u)<step*1e-10&&!log?0:inv(u);
+  if(!Number.isFinite(v)||v===0&&log)return;
+  let label=conf.dec!==''?v.toFixed(conf.dec):String(+v.toPrecision(Math.min(15,Math.max(8,3+Math.floor(Math.log10(Math.abs(v)/step||1))))));
+  if(conf.dec===''&&v!==0&&(Math.abs(v)>=1e5||Math.abs(v)<1e-3))label=(+v.toPrecision(Math.min(15,Math.max(4,3+Math.floor(Math.log10(Math.abs(v)/step)))))).toExponential().replace('e+','e');
+  ticks.push([v,label.replaceAll('-','−')])
+ }
+ if(!log&&m.minor)for(let j=m.minor;j>0;j--){
+  const v=start-step*j/(m.minor+1);if(v>a+step*1e-8&&v<b)sub.push(v)
+ }
+ for(let i=0;i<=61;i++){
+  let u=start+i*step;if(u>b+step*1e-8)break;tick(u);
+  if(!log)for(let j=1;j<=m.minor;j++){const v=u+step*j/(m.minor+1);if(v<b-step*1e-8)sub.push(v)}
+ }
+ if(log&&m.minor)for(let p=Math.floor(a);p<b&&p<309;p++)for(let i=2;i<=9;i++){const u=p+Math.log10(i);if(u>a&&u<b)sub.push(inv(u))}
+ if(log&&ticks.length<=1){ticks.length=0;sub.length=0;for(let i=0;i<=4;i++)tick(a+(b-a)*i/4)}
+ if(ir&&autoLo&&autoHi&&conf.anchor===''&&conf.step===''){
+  // Keep the two measured ends legible even when e.g. 400 lies close to the 500 tick.
+  for(const endpoint of [a,b]){
+   const separation=Math.max(.44*step,(b-a)*m.tickSize*2.6/(opts.width||270));
+   for(let j=ticks.length-1;j>=0;j--)if(Math.abs(ticks[j][0]-endpoint)<separation)ticks.splice(j,1);
+   tick(endpoint)
+  }
+  ticks.sort((p,q)=>p[0]-q[0]);
+ }
+ return {ticks,sub,fraction,invert,min:inv(a),max:inv(b),step}
+}
+function symbol(kind,x,y,r,color,open,w){
+ const style=' fill="'+(open?'#fff':color)+'" stroke="'+color+'" stroke-width="'+Math.min(w,r*.5)+'"';
+ if(kind==='circle')return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'"'+style+'/>';
+ const xy=kind==='square'?[[-1,-1],[1,-1],[1,1],[-1,1]]:kind==='diamond'?[[0,-1.32],[1.18,0],[0,1.32],[-1.18,0]]:[[0,-1.25],[1.14,.85],[-1.14,.85]];
+ return '<polygon points="'+xy.map(([i,j])=>rnd(x+i*r)+','+rnd(y+j*r)).join(' ')+'"'+style+'/>';
+}
+function plot(m=figureView()){
+ if(m.water.on)return waterfall(m);
+ const W=m.w*72/25.4,H=m.h*72/25.4;
+ let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,skipped=0,errors=0,n=0;
+ let viewMin=Infinity,viewMax=-Infinity;
+ const visible=m.series.map((s,i)=>({...s,i})).filter(s=>s.show);
+ if(!visible.length)throw Error(tr('请在左侧至少显示一条数据系列'));
+ const valid=(v,c)=>v!==null&&Number.isFinite(v)&&(!c.log||v>0);
+ for(const s of visible){
+  for(const r of d.r){
+   const x=r[m.x],y=r[s.k],err=r[s.err];
+   if(!valid(x,m.a)||!valid(y,m.b)){skipped++;continue}
+   n++;xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);
+   let dy=0;
+   if(s.err>=0){if(err!==null&&err>=0&&valid(y-err,m.b))dy=err;else errors++}
+   ymin=Math.min(ymin,y-dy);ymax=Math.max(ymax,y+dy)
+   if((m.a.min===''||x>=m.a.min)&&(m.a.max===''||x<=m.a.max)){
+    viewMin=Math.min(viewMin,y-dy);viewMax=Math.max(viewMax,y+dy)
+   }
+  }
+ }
+ if(!n)throw Error(tr('未找到有效的数值对。对数轴只显示正数。'));
+ const Y=scale(m.b,viewMin===Infinity?ymin:viewMin,viewMin===Infinity?ymax:viewMax,'Y');
+ const ts=m.tickSize,fs=m.labelSize,ls=m.legendSize;
+ const gap=m.tick==='out'?7:3, yTick=Math.max(...Y.ticks.map(t=>widthOf(t[1],ts,m.boldTick)));
+ const L=12+(m.b.title?fs*1.35:0)+yTick+gap;
+ const tableMode=m.fit.k!==-1&&m.fit.table&&m.fit.showKey&&visible.length===1&&m.fit.kind!=='line';
+ const T=(tableMode?H*.116:9+ts*.55)+(m.title?m.titleSize*1.5:0), B=H-(tableMode?4:10)-gap-ts*1.2-(m.a.title?1.3*fs:0),ph=B-T;
+ const colWidth=Math.max(...visible.map(s=>widthOf(s.name,ls)))+ls*3.86, rowsPerCol=clip(Math.floor(((ph-10)/ls-.6)/1.52),1,visible.length),lw=colWidth*Math.ceil(visible.length/rowsPerCol),lh=ls*(rowsPerCol*1.52+.6);
+ const outside=m.legend&&m.series.length>=5&&W-L-lw>145;
+ const X=scale(m.a,xmin,xmax,'X',{width:W-L-(outside?lw+12:14),markers:visible.some(s=>s.type!=='line')});
+ const R=W-Math.max(tableMode?W*.138:12,widthOf(X.ticks.at(m.a.reverse?0:-1)?.[1]||'',ts,m.boldTick)*.57+4,outside?lw+12:0),pw=R-L;
+ if(pw<60||ph<50)throw Error(tr('绘图区太小，请扩大画布或减小字号。'));
+ const px=v=>rnd(L+clip(X.fraction(v),-100,101)*pw),py=v=>rnd(B-clip(Y.fraction(v),-100,101)*ph);
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+m.w+'mm" height="'+m.h+'mm" viewBox="0 0 '+W+' '+H+'" font-family="'+esc(m.face)+', Microsoft YaHei, sans-serif" fill="#17191e" role="img"><title>'+esc(m.title||m.name)+'</title><defs><clipPath id="plotregion"><rect x="'+(L-.3)+'" y="'+(T-.3)+'" width="'+(pw+.6)+'" height="'+(ph+.6)+'"/></clipPath></defs>';
+ function line(x1,y1,x2,y2,w,color='#17191e',dash=''){svg+='<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" '+dash+'/>'}
+ function textAt(x,y,t,size,bold=false,anchor='middle',angle=0){svg+='<text transform="translate('+rnd(x)+' '+rnd(y)+') rotate('+angle+')" y="'+rnd(.34*size)+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+(bold?700:400)+'">'+esc(t)+'</text>'}
+ function start(k,i='',drag=''){svg+='<g data-kind="'+k+'" data-id="'+i+'" '+(drag?'data-drag="'+drag+'"':'')+'>'}
+ function end(){svg+='</g>'}
+ const dash=s=>s.dash==='solid'?'':'stroke-dasharray="'+(s.dash==='dash'?'6 3':s.dash==='dot'?'1 3':'7 3 1 3')+'"';
+ if(!m.transparent)svg+='<rect width="100%" height="100%" fill="white"/>';
+ if(m.grid){for(const [v] of X.ticks)line(px(v),T,px(v),B,.55,'#d7dce3');for(const [v] of Y.ticks)line(L,py(v),R,py(v),.55,'#d7dce3')}
+ for(const s of visible){
+  let path='',bars='',marks='',move=true;
+  for(const r of d.r){
+   const x=r[m.x],y=r[s.k],err=r[s.err];
+   if(!valid(x,m.a)||!valid(y,m.b)){move=true;continue}
+   let u=px(x),v=py(y);
+   if(s.type!=='dots')path+=(move?'M':'L')+u+' '+v;
+   move=false;
+   if(u<L-.01||u>R+.01)continue;
+   if(s.err>=0&&err!==null&&err>=0&&valid(y-err,m.b)){
+    let a=py(y-err),b=py(y+err),c=s.cap/2;
+    bars+='M'+u+' '+a+'V'+b+'M'+(u-c)+' '+a+'h'+s.cap+'M'+(u-c)+' '+b+'h'+s.cap
+   }
+   if((s.type!=='line'||d.r.length===1)&&v>=T-.01&&v<=B+.01)marks+=symbol(s.shape,u,v,s.size/2,s.color,s.open,1)
+  }
+  start('curve',s.i);svg+='<g clip-path="url(#plotregion)">';
+  if(bars)svg+='<path d="'+bars+'" stroke="'+s.color+'" fill="none" stroke-width="'+s.eWidth+'"/>';
+  if(path)svg+='<path d="'+path+'" stroke="'+s.color+'" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="'+s.width+'" '+dash(s)+'/>';
+  if(path)svg+='<path data-hit="1" d="'+path+'" stroke="transparent" fill="none" stroke-width="7"/>';
+  end();svg+=marks;end()
+ }
+ const aw=m.axisWidth,sgn=m.tick==='in'?1:m.tick==='out'?-1:0;
+ start('axis','a');line(L,B,R,B,aw);if(m.frame)line(L,T,R,T,aw);
+ function xtick(v,len){let p=px(v);line(p,B,p,B-len*sgn,aw*.88);if(m.mirror&&m.frame)line(p,T,p,T+len*sgn,aw*.88)}
+ for(const [v,t] of X.ticks){xtick(v,5);textAt(px(v),B+gap+.65*ts,t,ts,m.boldTick)}
+ X.sub.forEach(v=>xtick(v,2.6));end();
+ start('axis','b');line(L,T,L,B,aw);if(m.frame)line(R,T,R,B,aw);
+ function ytick(v,len){let p=py(v);line(L,p,L+len*sgn,p,aw*.88);if(m.mirror&&m.frame)line(R,p,R-len*sgn,p,aw*.88)}
+ for(const [v,t] of Y.ticks){ytick(v,5);textAt(L-gap,py(v),t,ts,m.boldTick,'end')}
+ Y.sub.forEach(v=>ytick(v,2.6));end();
+ start('label','a','a');textAt((L+R)/2+m.a.dx,H-6-fs*.58+m.a.dy,m.a.title,fs,m.bold);end();
+ start('label','b','b');textAt(6+fs*.58+m.b.dx,(T+B)/2+m.b.dy,m.b.title,fs,m.bold,'middle',-90);end();
+ start('label','title','title');textAt((L+R)/2+m.titleX,m.titleSize*.8+5+m.titleY,m.title,m.titleSize,true);end();
+ const lx=m.lx===null?(outside?R+5:R-lw-6):m.lx*W,ly=m.ly===null?(outside?T+(ph-lh)/2:T+6):m.ly*H;
+ if(m.legend){
+  start('legend','','legend');svg+='<rect x="'+lx+'" y="'+ly+'" width="'+lw+'" height="'+lh+'" fill="'+(m.legendBox?'white':'transparent')+'" stroke="'+(m.legendBox?'#444':'none')+'" stroke-width=".6"/>';
+  visible.forEach((s,i)=>{
+   const y=ly+ls*((i%rowsPerCol)*1.52+1.06),left=lx+Math.floor(i/rowsPerCol)*colWidth;
+   if(s.type!=='dots')line(left+.48*ls,y,left+2.73*ls,y,s.width,s.color,dash(s));
+   if(s.type!=='line')svg+=symbol(s.shape,left+1.6*ls,y,s.size/2,s.color,s.open,1);
+   textAt(left+3.2*ls,y,s.name,ls,false,'start')
+  });end()
+ }
+ m.notes.forEach((t,i)=>{start('note',i,'note');svg+='<g fill="'+t.color+'">';textAt(t.x*W,t.y*H,t.text,t.size,t.bold,'middle',t.angle);end();end()});
+ geometry={W,H,X,Y,L,R,T,B,pw,ph,lx,ly,lw,lh,n};
+ let warnings=[];
+ if(m.fit.k!==-1){
+  const overlay=fitOverlay(X,Y,px,py,L,T,R,B,W,H,lx,ly,lw,lh,m);
+  svg+=overlay.svg;
+  if(overlay.warn)warnings.push(overlay.warn)
+ }
+ if(skipped)warnings.push(skipped+tr(' 个点因缺失、非数值或对数限制跳过，已断线'));
+ if(errors)warnings.push(errors+tr(' 条误差棒无效'));
+ if(m.legend&&(lx<0||ly<0||lx+lw>W+1||ly+lh>H+1))warnings.push(tr('图例超出画布'));
+ if((X.ticks.length-1)*Math.max(...X.ticks.map(t=>widthOf(t[1],ts,m.boldTick)+3))>pw || (Y.ticks.length-1)*ts*1.2>ph)warnings.push(tr('刻度过密，请调整间隔'));
+ if(widthOf(m.b.title,fs,m.bold)>H-6||widthOf(m.a.title,fs,m.bold)>W-10)warnings.push(tr('轴标题较长，请缩小字号'));
+ $('alert').textContent=warnings.join(' · ');$('alert').hidden=!warnings.length;
+ return svg+'</svg>'
+}
+function resize(){
+ if(!geometry)return;
+ const stage=$('stage'),pad=parseFloat(getComputedStyle(stage).paddingLeft)*2;
+ const w=Math.min(stage.clientWidth-pad-4,(stage.clientHeight-pad-4)*m.w/m.h);
+ $('sheet').style.width=Math.max(120,w*zoom)+'px';
+ $('fit').textContent=zoom===1?tr('适应'):Math.round(zoom*100)+'%';
+}
+function render(){
+ $('threeD').textContent=m.water.on?(tab==='water'?tr('返回二维'):tr('3D · 视角')):tr('3D 瀑布图');
+ $('threeD').classList.toggle('chosen',m.water.on);
+ $('runfit').classList.toggle('chosen',tab==='fit');
+ $('journalLabel').textContent=specs[m.journal]?specs[m.journal].short+' · '+m.w+' mm':'';
+ try{
+  const view=figureView();
+  updateLabelButton(view);
+  const preview=plot(view);
+  showAxisLimits();
+  $('sheet').innerHTML=preview;
+  svgText=preview.replace(/<path data-hit="1"[^>]*\/>/g,'').replace(/ data-(kind|drag|id)="[^"]*"/g,'');
+  $('size').textContent=m.w+' × '+m.h+' mm  ·  '+geometry.n+tr(' 点');
+  resize()
+ }catch(e){geometry=null;svgText='';$('sheet').replaceChildren();$('alert').hidden=false;$('alert').textContent=e.message;$('size').textContent=tr('请调整参数')}
+ $('export').disabled=!svgText
+}
+new ResizeObserver(resize).observe($('stage'));
+
+function leftPanel(){
+ $('meta').textContent=sourceDisplayName()+' · '+d.r.length+tr(' 行 × ')+d.h.length+tr(' 列');
+ const cols=[m.x,...m.series.slice(0,3).map(s=>s.k)];
+ $('preview').innerHTML='<table><tr>'+cols.map((k,i)=>'<th title="'+esc(d.h[k])+'">'+(i?'Y'+i:'X')+'</th>').join('')+'</tr>'+d.r.slice(0,4).map(r=>'<tr>'+cols.map(k=>'<td title="'+esc(r[k]??tr('空'))+'">'+(r[k]===null?'—':fmt(r[k]))+'</td>').join('')+'</tr>').join('')+'</table>';
+ $('total').textContent=m.series.length;
+ $('series').innerHTML=m.series.map((s,i)=>'<div class="series '+(sel===i?'active ':'')+(s.show?'':'mute')+'"><button data-pick="'+i+'" title="'+esc(s.name)+'"><svg width="25" height="16" viewBox="0 0 25 16">'+(s.type!=='dots'?'<path d="M1 8H24" stroke="'+s.color+'" stroke-width="2" '+(s.dash!=='solid'?'stroke-dasharray="4 2"':'')+'/>':'')+(s.type!=='line'?symbol(s.shape,12,8,3,s.color,s.open,1):'')+'</svg><span>'+esc(s.name||tr('未命名'))+'</span></button><button data-show="'+i+'" title="'+(s.show?tr('隐藏'):tr('显示'))+'">'+icon(s.show?'eye':'off')+'</button></div>').join('');
+ $('presets').innerHTML=[tr('经典'),tr('简洁'),tr('黑白')].map((n,i)=>'<button data-style="'+i+'" class="'+(m.preset===i?'active':'')+'"><svg viewBox="0 0 46 30" fill="none"><path d="M5 3V26H43'+(i===1?'':'V3H5')+'" stroke="#344461"/><path d="M7 22Q17 -7 26 13T41 6" stroke="'+(i===2?'#202631':i===0?colors[0]:'#078674')+'" stroke-width="1.6"/><path d="M7 23Q18 2 27 18T41 15" stroke="'+(i===2?'#202631':i===0?colors[1]:'#e38c13')+'" stroke-width="1.4" '+(i===2?'stroke-dasharray="3 2"':'')+'/></svg>'+n+'</button>').join('')
+}
+function applyStyle(i){
+ remember();Object.assign(m,{face:journalFace(m.journal),frame:i!==1,grid:false,bold:i===1,preset:i,tick:i===1?'out':'in'});
+ m.series.forEach((s,k)=>{s.color=i===2?'#15181b':i===1?['#087b71','#e08323','#6743b6','#bd425c',...colors][k]||ink(k):ink(k);s.dash=i===2?['solid','dash','dot','mix'][k%4]:'solid'});
+ refresh()
+}
+function renderPanel(){
+ qa('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ let h='';
+ if(tab==='water')h=waterfallPanel();
+ if(tab==='fit')h=fitPanel();
+ if(tab==='curve'){
+  const s=m.series[sel],k='series.'+sel+'.';
+  h='<h2>'+tr('系列 ')+(sel+1)+' <span>／ '+m.series.length+'</span></h2>'+field(k+'name',tr('图例名称'))+
+  segments([['line',tr('折线')],['both',tr('线 + 点')],['dots',tr('散点')]],s.type,'type')+
+  '<div class="row"><h2>'+tr('颜色')+'</h2><small>'+s.color.toUpperCase()+'</small></div><div class="swatches">'+colors.map(c=>'<button title="'+c+'" data-paint="'+c+'" style="--swatch:'+c+'" class="'+(s.color===c?'active':'')+'"></button>').join('')+'</div>'+
+  pair(field(k+'color',tr('自定义颜色'),'color'),num(k+'width',tr('线宽 (pt)'),.1,10,.1))+
+  field(k+'dash',tr('线型'),[['solid',tr('实线  ━━━━')],['dash',tr('虚线  ━  ━  ━')],['dot',tr('点线  · · · · ·')],['mix',tr('点划线  ━ · ━')]]);
+  if(s.type!=='line')h+=hr+'<h2>'+tr('数据点')+'</h2>'+pair(field(k+'shape',tr('形状'),[['circle',tr('圆形')],['square',tr('方形')],['diamond',tr('菱形')],['triangle',tr('三角形')]]),num(k+'size',tr('大小 (pt)'),1,30))+check(k+'open',tr('空心符号'));
+  h+=hr+'<h2>'+tr('误差棒')+'</h2>'+field(k+'err',tr('对称误差 ±'),[[-1,tr('无')],...d.h.map((name,j)=>[j,(j+1)+' · '+name]).filter(([j])=>j!==s.k&&j!==m.x)])+
+  (s.err!==-1?pair(num(k+'eWidth',tr('线宽 (pt)'),.1,6,.1),num(k+'cap',tr('端帽宽度 (pt)'),0,30)):'<p style="margin-top:8px">'+tr('指定一列非负数作为误差量，如 SD 或 SE。')+'</p>')+
+  hr+'<button class="flat" data-do="apply">'+tr('将线型与符号应用到所有系列')+'</button>'
+ }
+ if(tab==='axis'){
+  const k=axis+'.';
+  h=segments([['a',tr('X 轴')],['b',tr('Y 轴')]],axis,'axis')+field(k+'title',tr('坐标轴标题'))+
+  pair(num(k+'min',tr('最小值'),-1e100,1e100,'any'),num(k+'max',tr('最大值'),-1e100,1e100,'any'))+
+  pair(m[axis].log?'<small>'+tr('对数主刻度自动计算')+'</small>':num(k+'step',tr('主刻度间隔'),1e-100,1e100,'any'),num(k+'dec',tr('小数位数'),0,10,1))+
+  (m[axis].log?'':num(k+'anchor',tr('刻度基准值（可选）'),-1e100,1e100,'any'))+pair(check(k+'log',tr('对数 (10)')),check(k+'reverse',tr('反向坐标')))+
+  '<button class="flat" data-do="auto">'+tr('当前轴恢复自动')+'</button><button style="margin-top:8px;width:100%" data-do="autoBoth">'+tr('X、Y 轴同时适应数据')+'</button><p>'+tr('留空时按可见曲线自动取值。限定 X 区间后，自动 Y 轴会跟随缩放。保留反向和对数设置。')+'</p>'+hr+'<h2>'+tr('边框与刻度')+'</h2>'+
+  pair(field('tick',tr('刻度方向'),[['in',tr('向内')],['out',tr('向外')],['none',tr('隐藏')]]),num('minor',tr('次刻度数'),0,9,1))+
+  pair(num('axisWidth',tr('轴线宽 (pt)'),.1,6,.1),check('grid',tr('网格线')))+check('frame',tr('四边框'))+check('mirror',tr('顶部和右侧显示刻度'))
+ }
+ if(tab==='font'){
+  if(m.notes[focusNote]){
+   let k='notes.'+focusNote+'.';
+   h+='<h2 class="row">'+tr('文字标注 ')+'<button class="link danger" data-do="delete">'+tr('删除标注')+'</button></h2>'+field(k+'text',tr('内容'))+pair(num(k+'size',tr('字号 (pt)')),field(k+'color',tr('颜色'),'color'))+pair(num(k+'angle',tr('角度 (°)'),-180,180,1),check(k+'bold',tr('粗体')))+hr
+  }
+  h+='<h2>'+tr('字体与字号')+'</h2>'+field('face',tr('全图字体'),faces.map((f,i)=>[f,['Arial','Times New Roman','Calibri','Cambria','Helvetica','Georgia','Verdana',tr('微软雅黑'),tr('宋体'),tr('黑体'),tr('楷体')][i]]))+
+  pair(num('labelSize',tr('轴标题 (pt)')),num('tickSize',tr('刻度 (pt)')))+pair(check('bold',tr('标题加粗')),check('boldTick',tr('刻度加粗')))+
+  field('a.title',tr('X 轴标题'))+'<div style="height:10px"></div>'+field('b.title',tr('Y 轴标题'))+hr+
+  '<h2>'+tr('图题与图例')+'</h2>'+field('title',tr('图题（可留空）'))+pair(num('titleSize',tr('图题 (pt)')),num('legendSize',tr('图例 (pt)')))+
+  pair(check('legend',tr('显示图例')),check('legendBox',tr('图例边框')))+
+  '<button data-do="reset" class="flat">'+tr('复位图题、轴标题和图例')+'</button><p style="margin-top:9px">'+tr('拖动文字移动位置。图例内容在各曲线的设置中修改。缺失字体由系统替代。')+'</p>'
+ }
+ if(tab==='page'){
+  h='<button data-do="journal" class="import">'+tr('选择期刊和栏宽 · 检查字号')+'</button><h2>'+tr('图片尺寸')+'</h2>'+pair(num('w',tr('宽度 (mm)'),60,400,.1),num('h',tr('高度 (mm)'),45,400,.1))+
+  segments([['85','85 mm'],['150','150 mm'],['180','180 mm']],m.w,'paper')+
+  '<p>'+tr('预设会按宽度同比调整高度与字号。输入精确尺寸时，字号保持原值。')+'</p>'+hr+
+  check('transparent',tr('导出透明背景'))+check('legend',tr('显示图例'))+check('grid',tr('显示网格'))+hr+
+  '<h2>'+tr('图上编辑')+'</h2><p>'+tr('单击图中的曲线、轴标题或刻度即可修改。拖动图例或文字调整位置，双击文字编辑内容。')+'</p><br><p>'+tr('Ctrl + Z 撤销，Ctrl + Y 重做，Ctrl + S 保存可编辑项目。项目文件包含导入的数值。')+'</p>'+hr+'<button class="flat" data-do="export">'+tr('选择图片格式与分辨率')+'</button>'
+ }
+ $('panel').innerHTML=h;showAxisLimits()
+}
+function showAxisLimits(){
+ if(tab!=='axis'||!geometry)return;
+ const state=axis==='a'?geometry.X:geometry.Y;
+ for(const key of ['min','max','step']){
+  const cell=q('[data-field="'+axis+'.'+key+'"]');
+  if(cell&&Number.isFinite(state[key]))cell.placeholder=tr('自动 ')+Number(state[key].toPrecision(9))
+ }
+}
+$('panel').oninput=e=>{
+ const t=e.target,k=t.dataset.field;if(!k||!['color','text'].includes(t.type))return;
+ if(!t.dataset.started){remember();t.dataset.started='1'}
+ pick(k,t.value);if(k.endsWith('.color')&&k.startsWith('series.'))m.water.palette='series';render();leftPanel()
+};
+$('panel').onchange=e=>{
+ const t=e.target,k=t.dataset.field;
+ if(t.id==='fitSeries'||t.id==='fitKind'){
+  remember();if(t.id==='fitSeries')sel=+t.value;else m.fit.kind=t.value;
+  if(m.fit.k!==-1)runFit();else refresh();return
+ }
+ if(!k)return;
+ if(['color','text'].includes(t.type)){delete t.dataset.started;if(t.type==='color')renderPanel();return}
+ let v=t.value;
+ if(t.type==='checkbox')v=t.checked;
+ if(t.type==='number'){
+  if(v===''&&/\.(min|max|step|dec|anchor)$/.test(k))v='';
+  else if(v===''||!Number.isFinite(+v)){t.value=pick(k);return}
+  else {v=clip(+v,+t.min,+t.max);if(k==='minor'||k.endsWith('.dec'))v=Math.round(v);t.value=v}
+ }
+ if(k.endsWith('.err'))v=+v;
+ remember();pick(k,v);render();leftPanel();
+ if(k.endsWith('.err')||k.endsWith('.log'))renderPanel();
+ if(k.startsWith('fit.')&&m.fit.k!==-1){
+  const tmp=document.createElement('div');tmp.innerHTML=fitPanel();
+  const start=q('.fitRun'),end=q('#panel .hr');
+  while(start.nextElementSibling&&start.nextElementSibling!==end)start.nextElementSibling.remove();
+  const newer=q('.fitRun',tmp),stop=q('.hr',tmp);
+  if(stop)while(newer.nextElementSibling&&newer.nextElementSibling!==stop)end.before(newer.nextElementSibling)
+ }
+};
+$('panel').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset;
+ if(fitAction(a.do))return;
+ if(a.do==='flat'){toggleWater(false);return}
+ if(a.do==='waterReset'){remember();m.water={...waterDefaults(),on:true};refresh();return}
+ if(a.axis){axis=a.axis;renderPanel();return}
+ if(a.do==='export')return exportDialog();
+ if(a.do==='journal')return journalDialog();
+ remember();const s=m.series[sel];
+ if(a.type)s.type=a.type;
+ if(a.paint){s.color=a.paint;m.water.palette='series'}
+ if(a.paper){
+  const f=Number(a.paper)/m.w;
+  m.w=Number(a.paper);m.h=clip(rnd(m.h*f),45,400);
+  for(const k of ['titleSize','labelSize','tickSize','legendSize'])m[k]=clip(Math.round(m[k]*f*2)/2,4,48);
+  for(const t of m.series){t.width=clip(rnd(t.width*f),.1,10);t.size=clip(rnd(t.size*f),1,30)}
+ }
+ if(a.do==='auto'||a.do==='autoBoth')for(const dir of a.do==='auto'?[axis]:['a','b']){
+  Object.assign(m[dir],{min:'',max:'',step:'',anchor:'',dec:''})
+ }
+ if(a.do==='apply')for(let t of m.series)for(let k of ['type','width','dash','shape','open','size'])t[k]=s[k];
+ if(a.do==='delete'){m.notes.splice(focusNote,1);focusNote=-1}
+ if(a.do==='reset'){for(let c of [m.a,m.b])c.dx=c.dy=0;m.lx=m.ly=null;m.titleX=m.titleY=0}
+ refresh()
+};
+$('series').onclick=e=>{
+ let b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-show')){remember();const s=m.series[+b.dataset.show];s.show=!s.show;refresh()}
+ else{sel=+b.dataset.pick;leftPanel();if(tab==='fit'){remember();runFit()}else setPanel('curve')}
+};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)applyStyle(+b.dataset.style)};
+$('tabs').onclick=e=>{if(e.target.dataset.tab){focusNote=-1;if(e.target.dataset.tab==='fit')openFit();else {setMode('select');setPanel(e.target.dataset.tab);render()}}};
+$('all').onclick=()=>{remember();m.series.forEach(s=>s.show=true);refresh()};
+function pointer(e){
+ const rect=$('sheet').getBoundingClientRect();return {x:(e.clientX-rect.left)/rect.width,y:(e.clientY-rect.top)/rect.height}
+}
+function goToField(key){
+ const t=q('[data-field="'+key+'"]');if(!t)return;
+ t.focus();if(t.type==='text')t.select()
+}
+$('sheet').onpointerdown=e=>{
+ if(!geometry||e.button!==0)return;const t=e.target.closest('[data-kind]'),p=pointer(e);
+ if(mode==='range'){startRange(e,p);return}
+ if(mode==='text'){
+  if(m.notes.length>=80)return say(tr('最多添加 80 条标注'));
+  remember();focusNote=m.notes.push({text:'Label',x:p.x,y:p.y,bold:false,color:'#17191e',size:12,angle:0})-1;setMode('select');setPanel('font');render();e.preventDefault();goToField('notes.'+focusNote+'.text');return
+ }
+ if(!t&&m.water.on){setPanel('water');drag={p,which:'view',old:snapshot(),g:geometry,changed:false};$('sheet').setPointerCapture(e.pointerId);return}
+ if(!t){focusNote=-1;setPanel('page');return}
+ let {kind,id,drag:which}=t.dataset;
+ focusNote=kind==='note'?+id:-1;
+ if(kind==='curve'){sel=+id;leftPanel();setPanel('curve')}
+ else if(kind==='fit'){sel=Math.max(0,m.series.findIndex(s=>s.k===m.fit.k));setPanel('fit')}
+ else if(kind==='axis'){axis=id;setPanel('axis')}
+ else setPanel('font');
+ if(e.detail>=2||e.type==='dblclick')return;
+ if(which){drag={p,which,old:snapshot(),g:geometry,changed:false};$('sheet').setPointerCapture(e.pointerId)}
+};
+$('sheet').ondblclick=e=>{
+ const t=e.target.closest('[data-kind]');if(!t)return;const k=t.dataset;
+ if(k.kind==='label')goToField(k.id==='title'?'title':k.id+'.title');
+ if(k.kind==='note')goToField('notes.'+k.id+'.text');
+ if(k.kind==='curve')goToField('series.'+sel+'.name')
+};
+$('sheet').onpointermove=e=>{
+ if(!geometry)return;const p=pointer(e);
+ if(drag?.which==='range'){moveRange(p);return}
+ if(!drag&&mode==='range')return;
+ if(!drag&&m.water.on){$('hint').textContent=tr('空白处拖动调视角 · 点选样品调样式');return}
+ if(!drag){const {W,H,L,B,pw,ph,X,Y}=geometry,fx=(p.x*W-L)/pw,fy=(B-p.y*H)/ph;
+  if(mode==='select')$('hint').textContent=fx>=0&&fx<=1&&fy>=0&&fy<=1?'X  '+fmt(X.invert(fx))+'     ·     Y  '+fmt(Y.invert(fy)):tr('拖动图例或文字调整位置');return}
+ const {old,which,g}=drag,dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+ if(!drag.changed){if(Math.abs(dx)+Math.abs(dy)<.002)return;remember(old);drag.changed=true}
+ if(which==='fitKey'&&g.keyBox){
+  const f=g.keyBox;m.fit.keyX=clip(f.x/g.W+dx,0,1-f.w/g.W);m.fit.keyY=clip(f.y/g.H+dy,0,1-f.h/g.H)
+ }
+ if(which==='formula'&&g.fitBox){
+  const f=g.fitBox;m.fit.posX=clip(f.x/g.W+dx,0,1-f.w/g.W);m.fit.posY=clip(f.y/g.H+dy,0,1-f.h/g.H)
+ }
+ if(which==='view'){
+  m.water.depth=clip(Math.round(old.m.water.depth+dx*105),4,48);
+  m.water.rise=clip(Math.round(old.m.water.rise-dy*100),20,75);
+  for(let key of ['depth','rise']){let target=q('[data-field="water.'+key+'"]');if(target)target.value=m.water[key]}
+ }
+ if(which==='legend'){m.lx=clip(g.lx/g.W+dx,0,Math.max(0,1-g.lw/g.W));m.ly=clip(g.ly/g.H+dy,0,Math.max(0,1-g.lh/g.H))}
+ if(which==='a'||which==='b'){m[which].dx=old.m[which].dx+dx*g.W;m[which].dy=old.m[which].dy+dy*g.H}
+ if(which==='title'){m.titleX=old.m.titleX+dx*g.W;m.titleY=old.m.titleY+dy*g.H}
+ if(which==='note'){let a=m.notes[focusNote],b=old.m.notes[focusNote];a.x=clip(b.x+dx,0,1);a.y=clip(b.y+dy,0,1)}
+ render()
+};
+$('sheet').onlostpointercapture=$('sheet').onpointerup=$('sheet').onpointercancel=endDrag;
+$('sheet').onpointerleave=()=>{if(!drag&&mode==='select')$('hint').textContent=tr('点选曲线或坐标轴 · 拖动图例和文字')};
+$('runfit').onclick=openFit;
+$('threeD').onclick=()=>{if(!m.water.on)toggleWater(true);else if(tab==='water')toggleWater(false);else setPanel('water')};
+$('text').onclick=()=>setMode(mode==='text'?'select':'text');$('select').onclick=()=>setMode('select');
+for(let id of ['minus','plus','fit'])$(id).onclick=()=>{zoom=id==='fit'?1:clip(rnd(zoom+(id==='plus'?.15:-.15)),.4,3);resize()};
+$('filename').onchange=e=>{remember();m.name=e.target.value.trim()||tr('未命名图形');e.target.value=m.name;render()};
+$('close').onclick=closeModal;
+$('undo').onclick=()=>back(undo,redo);
+$('redo').onclick=()=>back(redo,undo);
+document.addEventListener('keydown',e=>{
+ if($('modal').open)return;
+ if(e.key==='Escape'){endDrag();setMode('select')}
+ if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();$('save').click();return}
+ if(e.target.matches('input,textarea,select'))return;
+ if(e.ctrlKey&&['z','y'].includes(e.key.toLowerCase())){e.preventDefault();$(e.key==='y'||e.shiftKey?'redo':'undo').click()}
+});
+$('samples').onclick=()=>{
+ dialog(tr('切换模拟数据'),'<p>'+tr('选择一组示例体验绘图。可以撤销切换。使用自己的数据前，建议先保存当前项目。')+'</p><div class="fields"><button id="s1">'+tr('吸收光谱 · 三条曲线')+'</button><button id="s2">'+tr('时间序列 · 散点与误差棒')+'</button></div>');
+ [0,1].forEach(i=>$('s'+(i+1)).onclick=()=>{remember();({m,d}=sample(i));sel=0;focusNote=-1;zoom=1;tab='curve';refresh();closeModal()})
+};
+
+function splitCSV(line,sep){
+ let out=[],s='',quoted=false;
+ for(let i=0;i<line.length;i++){
+  let c=line[i];
+  if(c==='"'&&(quoted||s.length===0)){
+   if(quoted&&line[i+1]==='"'){s+='"';i++}else quoted=!quoted
+  }else if(c===sep&&!quoted){out.push(s.trim());s=''}else s+=c
+ }
+ if(quoted)throw Error(tr('引号未闭合，请检查表格中是否含有换行单元格。'));
+ out.push(s.trim());return out
+}
+function asNumber(s){
+ if(!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s))return null;
+ let v=Number(s);return Number.isFinite(v)&&Math.abs(v)<=1e100&&(v===0||Math.abs(v)>=1e-100)?v:null
+}
+function parse(input,first){
+ const lines=input.replace(/^\uFEFF/,'').replace(/[\r\n]+$/,'').split(/\r\n?|\n/);
+ if(lines.length>20001||input.length>10000000)throw Error(tr('请缩减至 20,000 行、10 MB 以内。'));
+ const sep=['\t',',',';'].find(x=>lines[0].includes(x));
+ if(!sep)throw Error(tr('请导入至少两列，用制表符、逗号或分号分隔。'));
+ let sheet=lines.map(s=>splitCSV(s,sep)),h=sheet[0];
+ if(h.length<2||h.length>80||sheet.length*h.length>450000)throw Error(tr('需要 2–80 列，最多 45 万个单元格。'));
+ if(first)sheet.shift();
+ h=h.map((s,i)=>first&&s?s.slice(0,90):tr('列 ')+(i+1));
+ if(!sheet.length)throw Error(tr('没有可用的数据行'));
+ let bad=0;const r=sheet.map((row,i)=>{
+  if(row.length>h.length)throw Error(tr('第 ')+(i+(first?2:1))+tr(' 行列数超过表头，请检查分隔符。'));
+  return h.map((_,j)=>{let v=asNumber(row[j]||'');if(v===null)bad++;return v})
+ });
+ return {d:{h,r},bad}
+}
+// Read the first XLSX worksheet locally. Formulas are never evaluated.
+async function xlsx(buf){
+ const dv=new DataView(buf),u16=i=>dv.getUint16(i,true),u32=i=>dv.getUint32(i,true);
+ let end=buf.byteLength-22;
+ while(end>Math.max(0,buf.byteLength-66000)&&u32(end)!==0x06054b50)end--;
+ if(end<=0)throw Error(tr('无法读取此工作簿，请粘贴 Excel 区域。'));
+ let pos=u32(end+16);const files=new Map(),dec=new TextDecoder();
+ for(let i=0;i<u16(end+10);i++){
+  if(u32(pos)!==0x02014b50)throw Error(tr('不支持此工作簿'));
+  let l=u16(pos+28);files.set(dec.decode(new Uint8Array(buf,pos+46,l)),pos);pos+=46+l+u16(pos+30)+u16(pos+32)
+ }
+ async function xml(name){
+  let j=files.get(name);if(j===undefined)throw Error(tr('无法解析工作表，请将需要的区域复制粘贴。'));
+  const p=u32(j+42),start=p+30+u16(p+26)+u16(p+28),method=u16(j+10);
+  if(u32(j+24)>20e6||![0,8].includes(method))throw Error(tr('文件过大或压缩格式不支持，请复制需要的区域。'));
+  let stream=new Blob([buf.slice(start,start+u32(j+20))]).stream();
+  if(method===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader(),parts=[];let bytes=0;
+  for(;;){const {value,done}=await reader.read();if(done)break;bytes+=value.length;if(bytes>20e6){await reader.cancel();throw Error(tr('工作表解压后太大'))}parts.push(value)}
+  const str=await new Blob(parts).text();
+  if(/<!DOCTYPE/i.test(str))throw Error(tr('文件包含不支持的文档声明。'));
+  const doc=new DOMParser().parseFromString(str,'application/xml');
+  if(doc.querySelector('parsererror'))throw Error(tr('工作簿格式错误'));
+  return doc
+ }
+ const nodes=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
+ const sheet=nodes(await xml('xl/workbook.xml'),'sheet')[0],rid=sheet.getAttribute('r:id')||Array.from(sheet.attributes).find(a=>a.localName==='id')?.value;
+ const target=nodes(await xml('xl/_rels/workbook.xml.rels'),'Relationship').find(r=>r.getAttribute('Id')===rid)?.getAttribute('Target');
+ if(!target)throw Error(tr('无法定位首张工作表。'));
+ const sheetPath=target.startsWith('/')?target.slice(1):'xl/'+target;
+ const strings=files.has('xl/sharedStrings.xml')?nodes(await xml('xl/sharedStrings.xml'),'si').map(s=>s.textContent):[];
+ const rows=[];let width=0;
+ for(const row of nodes(await xml(sheetPath),'row')){
+  const cells=[];
+  for(const c of nodes(row,'c')){
+   const ref=c.getAttribute('r')||'',type=c.getAttribute('t');
+   const col=(ref.match(/^[A-Z]+/)?.[0]||'').split('').reduce((n,v)=>n*26+v.charCodeAt(0)-64,0)-1;
+   let s=nodes(c,'v')[0]?.textContent||'';if(type==='s')s=strings[+s]||'';if(type==='inlineStr')s=c.textContent;
+   if(s==='')continue;
+   if(col<0||col>=80)throw Error(tr('请把数据放在前 80 列内，或复制区域粘贴。'));
+   cells[col]=s.replace(/[\r\n\t]/g,' ').replaceAll('"','”');width=Math.max(width,col+1)
+  }
+  if(!cells.length&&!rows.length)continue;
+  const idx=+row.getAttribute('r')||rows.length+1;
+  if(idx>20001||idx*width>450000)throw Error(tr('工作表太大，请复制目标区域。'));
+  while(rows.length<idx-1)rows.push([]);rows.push(cells)
+ }
+ while(rows.length&&!rows[0].length)rows.shift();
+ return rows.map(row=>Array.from({length:width},(_,i)=>row[i]||'').join('\t')).join('\n')
+}
+function importDialog(){
+ dialog(tr('导入数据'),'<p>'+tr('支持 Excel 首表、CSV、TSV、TXT、ASC、DPT、XYE 和粘贴。按仪器表头、单位和数值区定位曲线。可关闭自动识别，手动指定列。')+'</p><div class="row"><button id="browse">'+tr('打开 表格或光谱文件')+'</button><input hidden id="local" type="file" accept=".csv,.tsv,.txt,.xlsx,.asc,.dpt,.xye"><label class="check"><input type="checkbox" id="first" checked>'+tr('第一行是列名')+'</label><label class="check"><input type="checkbox" id="smart" checked>'+tr('自动识别')+'</label></div><textarea id="paste" spellcheck="false" aria-label="'+tr('表格数据')+'" placeholder="'+tr('在此粘贴数据')+'"></textarea><div class="row"><small id="desc">'+tr('XLSX 读取首张表及已保存的公式值。不会执行公式。')+'</small><button class="link" id="current">'+tr('载入当前表格')+'</button></div><div class="end"><button class="primary" id="next">'+tr('下一步 · 设置数据列')+'</button></div>');
+ let name='粘贴数据';
+ const t=$('paste');
+ t.focus();$('browse').onclick=()=>$('local').click();
+ $('current').onclick=()=>{t.value=[d.h,...d.r].map(row=>row.join('\t')).join('\n');$('first').checked=true;name=m.source};
+ $('local').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+   if(f.size>10e6)throw Error(tr('文件超过 10 MB，请选取部分数据。'));
+   const raw=await f.arrayBuffer();
+   let body;
+   if(/\.xlsx$/i.test(f.name))body=await xlsx(raw);
+   else {try{body=new TextDecoder('utf8',{fatal:true}).decode(raw)}catch{body=new TextDecoder('gb18030').decode(raw)}}
+   t.value=body;name=f.name.slice(0,120);$('desc').textContent=name;
+   const sample=body.split(/\r?\n/)[0].split(/[\t,;]/);
+   $('first').checked=!sample.every(x=>asNumber(x.trim())!==null);$('err').textContent=''
+  }catch(ex){error(ex)}finally{e.target.value=''}
+ };
+ $('next').onclick=()=>{try{if($('smart').checked){const g=spectroscopy(t.value,name,$('first').checked);if(g.length)return showScan(g,name)}const data=parse(t.value,$('first').checked);mapDialog(data.d,name,true,data.bad)}catch(e){error(e)}}
+}
+function mapDialog(data=d,name=m.source,fresh=false,bad=0,scan=null){
+ let cols=data.h.map((v,k)=>[k,(k+1)+' · '+v]),x=fresh?0:m.x;
+ dialog(tr('设置绘图列'),'<p>'+data.r.length+tr(' 行，')+data.h.length+tr(' 列。勾选 1–24 个 Y，共用一个 X 轴。误差列填入绝对误差量。')+(bad?tr('检测到 ')+bad+tr(' 个空白或非数值单元格，绘图时将留空。'):'')+'</p><label>'+tr('X 轴')+'<select id="xcol">'+opt(cols,x)+'</select></label>'+hr+'<div class="row"><small>'+tr('绘制为 Y')+'</small><small>'+tr('对应误差列 (±)')+'</small></div><div id="mapping"></div><div class="end"><button class="primary" id="draw">'+tr('应用到画布')+'</button></div>');
+ if(fresh)q('.end',$('content')).insertAdjacentHTML('beforebegin','<label class="check"><input type="checkbox" id="keepStyle" checked>'+tr('沿用当前画幅、字体及各系列样式（按列顺序）')+'</label>');
+ function fill(){
+  x=+$('xcol').value;
+  $('mapping').innerHTML=cols.filter(([k])=>k!==x).map(([k,n],i)=>{
+   const s=fresh?null:m.series.find(v=>v.k===k);
+   return '<div class="row"><label class="check"><input type="checkbox" value="'+k+'" '+((fresh?(scan?.pick?scan.pick.includes(k):i<(scan?24:3)):s)?'checked':'')+'>'+esc(n)+'</label><select aria-label="'+tr('误差列')+'">'+opt([[-1,tr('无误差棒')],...cols.filter(([z])=>z!==k&&z!==x)],s?.err??-1)+'</select></div>'
+  }).join('')
+ }
+ fill();$('xcol').onchange=fill;
+ $('draw').onclick=()=>{
+  try{
+   const sels=qa('#mapping input:checked');if(!sels.length||sels.length>24)throw Error(tr('请勾选 1 至 24 个 Y 列。'));
+   const arr=sels.map((t,i)=>{
+    let k=+t.value,err=+q('select',t.closest('.row')).value;
+    if(!data.r.some(r=>r[x]!==null&&r[k]!==null))throw Error((uiLang==='en'?'Column ':'第 ')+(k+1)+tr(' 列与 X 列没有有效数值对。'));
+    const old=fresh?null:m.series.find(s=>s.k===k);
+    return {...(old||series(k,ink(i),i,data.h[k])),err}
+   });
+   remember();const diff=fresh||x!==m.x;
+   if(fresh){
+    const f=defaults();
+    if($('keepStyle').checked){
+     for(const k of ['face','labelSize','tickSize','legendSize','titleSize','bold','boldTick','grid','minor','frame','mirror','tick','axisWidth','w','h','legend','legendBox','preset','transparent','journal'])f[k]=m[k];
+     arr.forEach((s,i)=>{
+      const prev=m.series[i]||m.series[0];
+      for(const k of ['type','width','dash','shape','open','size','eWidth','cap'])s[k]=prev[k];
+      if(m.series[i])s.color=prev.color
+     })
+    }
+    m={...f,source:name,name:name.replace(/\.[^.]+$/,'')||tr('新图形')};d=data;focusNote=-1
+   }
+   if(diff){m.a=ax(data.h[x]);m.a.reverse=isWaveNumber(m.a.title)}
+   if(diff||m.b.title==='Y'||m.series.length===1&&m.b.title===m.series[0].name)m.b=ax(arr.length===1?arr[0].name:'Y');
+   if(scan&&x===0){
+    m.a.title=scan.x;m.a.reverse=!!scan.reverse||isWaveNumber(scan.x);
+    if(scan.y)m.b.title=scan.y;
+    if(scan.dots)arr.forEach(s=>s.type='dots');
+    if(arr.length>6){m.legendSize=Math.min(9,m.legendSize);arr.forEach(s=>s.width=Math.min(s.width,1))}
+   }
+   if(diff||!arr.some(s=>s.k===m.fit.k))m.fit=fitDefaults();
+   m.x=x;m.series=arr;sel=0;tab='curve';closeModal();refresh()
+  }catch(e){error(e)}
+ }
+}
+$('import').onclick=importDialog;$('map').onclick=()=>mapDialog();
+$('save').onclick=()=>download(new Blob([JSON.stringify({version:2,m,d})],{type:'application/json'}),filename('.cn.json'));
+$('open').onclick=()=>$('project').click();
+function validateProject(p){
+ const fail=()=>{throw Error(tr('无法读取此项目，请使用本工具保存的 .cn.json 文件。'))};
+ const numeric=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e100&&(v===0||Math.abs(v)>=1e-100);
+ if(p?.version!==2||!Array.isArray(p.d?.h)||!Array.isArray(p.d?.r))fail();
+ const {h,r}=p.d,z=p.m;
+ if(h.length<2||h.length>80||r.length<1||r.length>20000||r.length*h.length>450000||h.some(x=>typeof x!=='string'||x.length>200)||r.some(row=>!Array.isArray(row)||row.length!==h.length||row.some(v=>v!==null&&!numeric(v))))fail();
+ const validIndex=k=>Number.isInteger(k)&&k>=0&&k<h.length;
+ if(!z||!validIndex(z.x)||!faces.includes(z.face)||!Array.isArray(z.notes)||!Array.isArray(z.series)||z.series.length<1||z.series.length>24||z.notes.length>80)fail();
+ function copy(template,obj){
+  let out={};
+  for(const [k,v] of Object.entries(template)){
+   let t=obj[k];
+   if(Array.isArray(v))continue;
+   if(['max','min','step','dec','anchor'].includes(k)){if(t!==''&&!numeric(t))fail()}
+   else if(v===null){if(t!==null&&!numeric(t))fail()}
+   else if(typeof v==='object'){out[k]=copy(v,t);continue}
+   else if(typeof v!==typeof t||(typeof v==='number'&&!numeric(t))||(typeof v==='string'&&t.length>250))fail();
+   if(k==='color'&&!/^#[0-9a-f]{6}$/i.test(t))fail();
+   out[k]=t
+  }
+  return out
+ }
+ const a=copy(defaults(),{...z,fit:{...fitDefaults(),...z.fit},water:z.water||waterDefaults()});
+ const f=a.fit,w=a.water;
+ if(!['line','one','two'].includes(f.kind)||f.k!==-1&&!z.series.some(s=>s.k===f.k)||f.size<5||f.size>30||f.width<.1||f.width>8)fail();
+ if(w.depth<4||w.depth>48||w.rise<20||w.rise>75||w.opacity<0||w.opacity>100||!['peak','data'].includes(w.order)||!['series','rainbow'].includes(w.palette))fail();
+ if(a.w<60||a.w>400||a.h<45||a.h>400||a.minor<0||a.minor>9)fail();
+ a.series=z.series.map(s=>{if(!validIndex(s.k)||s.k===z.x||s.err!==-1&&!validIndex(s.err))fail();return copy(series(1,colors[0],0,''),s)});
+ a.notes=z.notes.map(s=>copy({text:'',size:12,bold:false,color:'#111111',x:0,y:0,angle:0},s));
+ return {m:a,d:{h,r}}
+}
+$('project').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{if(f.size>18e6)throw Error(tr('项目文件过大'));const state=validateProject(JSON.parse(await f.text()));remember();m=state.m;d=state.d;sel=0;tab='curve';focusNote=-1;zoom=1;refresh();say(tr('已打开项目'))}catch(e){error(e)}finally{e.target.value=''}
+};
+
+// Data detection is local. A header describes a measured quantity, never its chemistry.
+const ink=i=>[...colors,'#1495b6','#854727','#c5468d','#55831f','#454370','#ba8217','#00978d','#823434','#6578bf','#a85221','#177144','#7327a0','#843955','#cb772c','#305069','#4d7533'][i%24];
+function spectroscopy(body,name,first){
+ if(body.length>1e7)throw Error(tr('文件过大'));
+ const lines=body.replace(/^\uFEFF/,'').split(/\r\n?|\n/);
+ if(lines.length>25000)throw Error(tr('文件超过 25,000 行，请先选取数据区。'));
+ const split=(s,sep)=>sep===' '?s.trim().split(/\s+/):splitCSV(s,sep);
+ let sep,weight=0;
+ for(const c of ['\t',',',';',' ']){
+  let score=0;
+  for(let i=0;i<lines.length;i+=Math.max(1,Math.floor(lines.length/1200))){
+   const s=lines[i];if(!s.includes(c))continue;
+   let row;try{row=split(s,c)}catch{continue}
+   if(row.length>1&&row.slice(0,80).filter(v=>asNumber(v)!==null).length>=2)score++
+  }
+  if(score>weight){weight=score;sep=c}
+ }
+ if(!sep)return [];
+ const rows=lines.map(s=>{try{return split(s,sep)}catch{return []}});
+ if(rows.some(r=>r.length>500))throw Error(tr('列数过多，请按区域导入。'));
+ const num=(r,k)=>asNumber(r?.[k]??''),present=(i,j)=>num(rows[i],j)!==null;
+ const scans=[],meta=lines.slice(0,60).join('\n'),ir=/#DATA/i.test(meta)&&/cm-1/i.test(meta)||/\.dpt$/i.test(name),
+ xrd=/Profile Data Ascii Dump \(XRD\)/i.test(meta)||/\.xye$/i.test(name),
+ tm=/Xaxis,\s*Time\s*\(ns\)/i.test(meta),fl=/Type,\s*(?:Excitation|Emission) Scan/i.test(meta),
+ wave=s=>/波长|wavelength|^λ/i.test(s||''),unit=s=>/^abs(?:orbance)?$|吸光度/i.test(s)?'Absorbance':/^(%R|R%|reflectance)|反射率/i.test(s)?'Reflectance (%)':/^(%T|T%|transmittance)|透过率|透射率/i.test(s)?'Transmittance (%)':s;
+ function add(title,x,y,names,r,info,extra={}){
+  if(!r.length||!names.length||r.length>20000||names.length>79||r.length*(names.length+1)>450000)return;
+  const h=[x,...names].map(t=>String(t).slice(0,120)),bad=r.reduce((a,row)=>a+row.filter(t=>t===null).length,0);
+  const hits=y==='Absorbance'?r.reduce((a,row)=>a+row.slice(1).filter(v=>v===10).length,0):0;
+  let note=info+' · '+r.length+tr(' 行 × ')+names.length+tr(' 条曲线');
+  if(hits)note+=tr('。有 ')+hits+tr(' 个 Abs 恰为 10，建议核对仪器量程，原值保留');
+  scans.push({title,d:{h,r},bad,info:note,x,y,...extra})
+ }
+ // Find pairs under repeated wavelength / response headers. Never share mismatched x grids.
+ let header=rows.findIndex(row=>row.some((s,i)=>wave(s)&&row[i+1]&&unit(row[i+1])!==row[i+1]||wave(s)&&/^Absorbance$/i.test(row[i+1])));
+ if(header>=0){
+  const head=rows[header],tags=rows[header-1]||[],packs=[],used=new Set();
+  for(let k=0;k<head.length-1;k++){
+   if(!wave(head[k])||!head[k+1])continue;
+   let a=header+1;while(a<rows.length&&!present(a,k)&&a<header+5)a++;
+   let b=a;while(present(b,k)||present(b,k+1))b++;
+   if(b-a<2)continue;
+   let X=rows.slice(a,b).map(z=>num(z,k)),Y=rows.slice(a,b).map(z=>num(z,k+1));
+   const y=unit(head[k+1]),x=/nm|纳米/i.test(head[k])?'Wavelength (nm)':head[k];
+   let g=packs.find(t=>t.y===y&&t.x===x&&t.X.length===X.length&&X.every((v,i)=>v===t.X[i]));
+   if(!g){g={a,b,x,y,X,ys:[],names:[]};packs.push(g)}
+   g.names.push(tags[k]||tags[k+1]||(head.length<=3?name.replace(/\.[^.]+$/,''):'Y '+(k+2)));g.ys.push(Y);used.add(k);used.add(k+1);k++
+  }
+  for(const g of packs){
+   const rest=rows[g.a].map((v,k)=>!used.has(k)&&asNumber(v)!==null?k+1:null).filter(Boolean);
+   let info=(uiLang==='en'?'Rows ':'第 ')+(g.a+1)+'–'+g.b+tr(' 行 · ')+g.x+' → '+g.y+(g.names.length>1?tr(' · 已逐点核对 X'):'');
+   if(lines.slice(g.b).some(t=>t.trim()))info+=tr('。后续非连续区未并入');
+   if(rest.length)info+=tr('。第 ')+rest.join(uiLang==='en'?', ':'、')+tr(' 列缺少配对表头，未选入');
+   if(packs.length>1)info+=tr('。不同波长网格或单位分别列出');
+   const groups=Object.create(null);
+   g.names.forEach((s,i)=>{const m=s.match(/^([^\d]+?)\s*\d+$/);if(m)(groups[m[1]]??=[]).push(i+1)});
+   const choices=Object.entries(groups).filter(([_,a])=>a.length>1).sort((a,b)=>b[1].length-a[1].length);
+   const pick=choices[0]?.[1]||g.names.map((_,j)=>j+1).filter(k=>g.names.length===1||!/基线|baseline/i.test(g.names[k-1]));
+   add(tr('光谱 · ')+g.y+' · '+g.names[0]+tr(' 等 ')+g.names.length+tr(' 组'),g.x,g.y,g.names,g.X.map((v,i)=>[v,...g.ys.map(y=>y[i])]),info,{pick:pick.slice(0,24),choices})
+  }
+  if(scans.length)return scans
+ }
+ // Many lab worksheets have interleaved pairs, with only a sample name above each X.
+ // Require regular, monotonic grids. Keep experiments with different physical axes separate.
+ const irBook=/红外|FT[-_ ]?IR/i.test(name),xrdBook=/XRD/i.test(name),flBook=/激发|发射|荧光|离子识别|水Vs湖水|实物检测数据/i.test(name),ltBook=/寿命|衰减/i.test(name);
+ if(!ir&&!tm&&!fl&&!xrd&&rows.length>5&&first){
+  const pairs=[],consumed=new Set(),h=rows[0];
+  for(let k=0;k<Math.min(79,rows[1].length-1);k++){
+   if(!present(1,k)||!present(1,k+1)||!present(2,k))continue;
+   const step=num(rows[2],k)-num(rows[1],k);
+   if(!step)continue;
+   let b=2;while(present(b,k)&&Math.abs(num(rows[b],k)-num(rows[b-1],k)-step)<=Math.max(.00003,Math.abs(step)*.001))b++;
+   if(b<6)continue;
+   const X=rows.slice(1,b).map(row=>num(row,k)),Y=rows.slice(1,b).map(row=>num(row,k+1));
+   if(Y.filter(v=>v!==null).length<4)continue;
+   let label=h[k]||h[k+1]||tr('列 ')+(k+2),kind='';
+   if(flBook&&!ltBook){
+    kind=/激发/.test(label)?tr('激发'):/发射/.test(label)?tr('发射'):'';
+    if(kind===tr('激发')&&h[k-1]&&present(1,k-1))label=h[k-1]+tr(' · 激发');
+    if(kind===tr('发射')&&h[k-2]&&/激发/.test(h[k-1]))label=h[k-2]+tr(' · 发射')
+   }
+   pairs.push({k,X,Y,label,kind});consumed.add(k);consumed.add(k+1);k++
+  }
+  const unpaired=rows[1].some((v,k)=>asNumber(v)!==null&&!consumed.has(k));
+  if(pairs.length>=2&&!unpaired&&!pairs.some(t=>!h[t.k]&&h[t.k+1]&&!flBook)){
+   const grouped=[];
+   for(let pair of pairs){
+    let bucket=grouped.find(t=>t[0].kind===pair.kind&&t[0].X.length===pair.X.length&&t[0].X.every((x,i)=>pair.X[i]===x));
+    if(bucket)bucket.push(pair);else grouped.push([pair])
+   }
+   for(let a of grouped){
+    const {X,label,kind}=a[0];
+    let x=irBook?'Wavenumber (cm⁻¹)':xrdBook?'2θ (°)':ltBook?'Time (source units)':flBook?'Wavelength (nm)':'X';
+    let y=irBook?'IR signal (raw)':xrdBook||flBook||ltBook?'Intensity (a.u.)':'Y';
+    let info=tr('配对原始列 ')+a.map(t=>(t.k+1)+'–'+(t.k+2)).join(uiLang==='en'?', ':'、')+tr('，第 2–')+(X.length+1)+tr(' 行。仅合并 X 逐点相同的列，请核对单位');
+    if(a.some((p,i)=>a.slice(i+1).some(t=>p.Y.every((v,j)=>v===t.Y[j]))))info+=tr('。发现完全相同的 Y 列');
+    add((kind||tr('配对光谱'))+' · '+label+' · '+X.length+tr(' 行'),x,y,a.map(t=>t.label),X.map((v,i)=>[v,...a.map(t=>t.Y[i])]),info,{reverse:irBook})
+   }
+   return scans
+  }
+ }
+ // Read horizontal X and Y series when the first column contains axis labels.
+ for(let i=0;i<Math.min(rows.length,20);i++){
+  if(!/^(?:波长|wavelength|λ|time|时间|wavenumber|波数|浓度|concentration|x$)/i.test(rows[i][0])||!present(i,1)||!present(i,2))continue;
+  let end=1;while(present(i,end))end++;
+  let j=i+1;while(j<rows.length&&rows[j][0]&&!present(j,0)&&present(j,1)&&j-i<=24)j++;
+  if(j<=i+1)continue;
+  const labels=rows.slice(i+1,j).map(r=>r[0]);
+  add(tr('横排数据 · 第 ')+(i+1)+(uiLang==='en'?'':' 行'),rows[i][0],labels.length===1?unit(labels[0]):'',labels,
+   Array.from({length:end-1},(_,k)=>rows.slice(i,j).map(r=>num(r,k+1))),tr('横排 · 第 ')+(i+1)+'–'+j+tr(' 行，按列读取'));
+  return scans
+ }
+ // Transposed concentration / intensity / I0/I rows can coexist with wavelength columns.
+ let peakSummary=null;
+ for(let j=0;j<Math.min(10,rows.length-2);j++){
+  rows[j].forEach((label,k)=>{
+   if(!/^(?:mM|[uµμ]M|M|nM)$/i.test(label)||!/I|强度/i.test(rows[j+1]?.[k]))return;
+   const points=[];for(let l=k+1;present(j,l)&&present(j+1,l);l++)points.push([num(rows[j],l),num(rows[j+1],l),num(rows[j+2],l)]);
+   const zero=points.find(p=>p[0]===0);
+   if(!zero||points.length<3||!points.every(p=>p[1]&&p[2]!==null&&Math.abs(zero[1]/p[1]-p[2])<1e-5*Math.max(1,Math.abs(p[2]))))return;
+   const unitLabel=label.replace(/^[uµμ]m$/i,'μM');
+   const peak=parseFloat(rows[j+1][k]),at=rows.find(row=>num(row,0)===peak);
+   let warn='';
+   if(at&&points.length<k&&points.every((p,l)=>num(at,l+1)!==null)){
+    const diff=points.filter((p,l)=>Math.abs(p[1]-num(at,l+1))>1e-5*Math.abs(p[1])).length;
+    if(!peakSummary)peakSummary={points,unitLabel};
+    warn=tr('。与左侧 ')+peak+tr(' nm 同序强度比对有 ')+diff+tr(' 处差异，需核对批次与零浓度列')
+   }
+   add(tr('横排 · Stern–Volmer · 第 ')+(k+1)+tr(' 列起'),'Concentration ('+unitLabel+')','I₀/I',['I₀/I'],points.map(([x,_,y])=>[x,y]),(uiLang==='en'?'Rows ':'第 ')+(j+1)+'–'+(j+3)+tr(' 行 · 本区比值与零浓度强度一致')+warn,{dots:true})
+  })
+ }
+ let runs=[];
+ for(let k=0;k<Math.min(79,Math.max(...rows.map(r=>r.length))-1);k++){
+  for(let i=0;i<rows.length;){
+   if(!present(i,k)||!present(i,k+1)){i++;continue}
+   let a=i;while(i<rows.length&&present(i,k))i++;
+   if(i-a<3||runs.some(t=>k<=t.last&&Math.min(i,t.b)-Math.max(a,t.a)>0.7*(t.b-t.a)))continue;
+   let end=k+1;
+   while(end<79&&!xrd&&[a,a+1,a+2].some(j=>present(j,end+1))&&[i-1,i-2,i-3].some(j=>present(j,end+1))){
+    const next=end+1;
+    if(i-a>=6&&present(a,next+1)&&num(rows[a],k)!==num(rows[i-1],k)&&
+     [a,a+1,a+2,i-1].every(j=>num(rows[j],k)===num(rows[j],next))&&
+     rows.slice(a,i).every(row=>num(row,k)===num(row,next)))break;
+    end++
+   }
+   runs.push({a,b:i,k,last:end})
+  }
+ }
+ runs.sort((a,b)=>(b.b-b.a)-(a.b-a.a));
+ for(let {a,b,k,last} of runs.slice(0,16)){
+  if(b-a<(peakSummary?10:4)&&runs[0].b-runs[0].a>20)continue;
+  let head=first?rows[a-1]||[]:[];
+  if(first&&a===0&&!ir&&!xrd&&!fl&&!tm&&rows[0].every(z=>z!==''&&asNumber(z)!==null)){head=rows[0];a++}
+  let x=ir?'Wavenumber (cm⁻¹)':xrd?'2θ (°)':tm?'Time (ns)':fl?'Wavelength (nm)':head[k]||tr('列 ')+(k+1);
+  let y=ir?(/%T/i.test(meta)?'Transmittance (%)':'IR signal (raw)'):xrd?'Intensity (a.u.)':tm||fl?'Counts':'';
+  const measured=ir||xrd||tm||fl, cols=[];
+  for(let i=k+1;i<=last;i++)cols.push(i);
+  let names=cols.map(j=>measured&&cols.length===1?name.replace(/\.[^.]+$/,''):head[j]||tr('列 ')+(j+1));
+  if(!measured&&b-a>=10&&(irBook||xrdBook||flBook||ltBook)){
+   const hdr=head[k]||'';
+   let isTime=ltBook||/寿命|衰减/.test(hdr);
+   x=irBook?'Wavenumber (cm⁻¹)':xrdBook?'2θ (°)':isTime?'Time (source units)':'Wavelength (nm)';
+   y=irBook?'IR signal (raw)':'Intensity (a.u.)';
+   if(names.length===1)names[0]=hdr||name.replace(/\.[^.]+$/,'')
+  }
+  if(k===0&&peakSummary&&cols.length>=peakSummary.points.length){
+   x='Wavelength (nm)';y='Intensity (a.u.)';
+   names=cols.map((j,t)=>t<peakSummary.points.length?peakSummary.points[t][0]+' '+peakSummary.unitLabel:tr('待核对列 ')+(j+1))
+  }
+  if(!y&&names.length===1)y=unit(names[0]);
+  const table=rows.slice(a,b).map(row=>[num(row,k),...cols.map(j=>num(row,j))]);
+  let info=(uiLang==='en'?'Rows ':'第 ')+(a+1)+'–'+b+tr(' 行 · 原始第 ')+(k+1)+'–'+(last+1)+(uiLang==='en'?'':' 列')+(ir?tr(' · 红外，波数从高到低'):xrd?tr(' · 衍射强度，未指定误差列'):tm?tr(' · 时间扫描'):fl?tr(' · 荧光扫描'):tr(' · 请核对量纲'));
+  if(a===1&&b===rows.length&&!measured&&!scans.length&&k===0&&last===rows[0].length-1&&!wave(x)&&y===(names.length===1?names[0]:''))return [];
+  add(tr('数据区 · ')+x+tr(' · 第 ')+(a+1)+tr(' 行起 · 第 ')+(k+1)+(uiLang==='en'?'':' 列'),x,y,names,table,info,{reverse:ir||irBook,pick:k===0&&peakSummary?cols.slice(0,peakSummary.points.length):undefined})
+ }
+ return scans
+}
+function showScan(groups,name,i=0){
+ const g=groups[i];mapDialog(g.d,name,true,g.bad,g);
+ const p=q('#content p');
+ p.insertAdjacentHTML('beforebegin','<div class="detect">'+(groups.length>1?'<select id="region">'+opt(groups.map((t,k)=>[k,t.title]),i)+'</select>':'')+'<b>'+tr('自动识别')+'</b>　'+esc(g.info)+'<div class="row" id="shortcuts"></div></div>');
+ if($('region'))$('region').onchange=e=>showScan(groups,name,+e.target.value);
+ function add(s,fn){const b=document.createElement('button');b.textContent=s;b.className='link';b.onclick=()=>qa('#mapping input').forEach((c,j)=>c.checked=fn(+c.value,j));$('shortcuts').append(b)}
+ for(const [key,set] of (g.choices||[]))add(key+tr(' 组 (')+set.length+')',k=>set.includes(k));
+ add(tr('全选（最多 24 条）'),(_,j)=>j<24);add(tr('清空'),()=>false)
+}
+
+
+const specs={
+ acs:{short:'ACS',name:'ACS · JACS / Analytical Chemistry',widths:[84.5,177.8],heights:[61,111],sizes:[8,7,.9,.65],fontMin:4.5,lineMin:.5,limit:660*25.4/72,
+ rule:'单栏最多 240 pt（约 84.67 mm），双栏 300–504 pt（约 105.83–177.8 mm），含图注总高最多 660 pt。最终文字至少 4.5 pt，线宽至少 0.5 pt。彩色、灰度、黑白线稿的最低分辨率分别为 300、600、1200 dpi。',
+ links:[['JACS · 附录 2','https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat'],['Analytical Chemistry · 附录 2','https://researcher-resources.acs.org/publish/author_guidelines?coden=ancham']]},
+ nature:{face:'Arial',short:'Nature',name:'Nature 主刊 · 终稿',widths:[89,183],heights:[63,112],sizes:[7,6,.8,.6],fontMin:5,fontMax:7,lineMin:.25,lineMax:1,limit:170,
+ rule:'图内用无衬线字体，模板采用 Arial。单栏 89 mm，双栏 183 mm，制图指南建议图高不超过 170 mm。普通图中文字 5–7 pt，分图编号用 8 pt 加粗正体小写字母。线宽 0.25–1 pt。优先保留可编辑的矢量文字和线条。',
+ links:[['Nature 终稿说明','https://www.nature.com/nature/for-authors/final-submission'],['组合图指南','https://research-figure-guide.nature.com/figures/building-and-exporting-figure-panels/']]},
+ rsc:{short:'RSC',name:'RSC · Chemical Science',widths:[83,171],heights:[60,108],sizes:[8,7,.9,.65],limit:233,
+ rule:'单栏 83 mm，双栏 171 mm，高度不超过 233 mm。图中文字及数值应清楚易读，本页图表说明未列统一字号和线宽下限。推荐 TIFF ≥600 dpi，也接受 EPS 或 PDF。',
+ links:[['Chemical Science 作者指南','https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/chemical-science']]}
+};
+function journalFace(key){return Object.hasOwn(specs,key)&&specs[key].face||defaultFace}
+function useSpec(key,which){
+ const s=specs[key], [labelSize,tickSize,stroke,axisWidth]=s.sizes;
+ remember();
+ Object.assign(m,{journal:key,w:s.widths[which],h:s.heights[which],face:journalFace(key),labelSize,tickSize,titleSize:labelSize,legendSize:tickSize,bold:false,boldTick:false,axisWidth,titleX:0,titleY:0});
+ for(const a of [m.a,m.b]){a.dx=0;a.dy=0}
+ for(const c of m.series)Object.assign(c,{width:stroke,size:3.6,eWidth:axisWidth,cap:3.8});
+ for(const t of m.notes)t.size=key==='nature'&&/^[a-z]$/.test(t.text)&&t.bold?8:tickSize;
+ tab='font';zoom=1;refresh()
+}
+function specCheck(key,w){
+ const s=specs[key],scale=w/m.w,ht=m.h*scale;
+ const pts=n=>+(n*scale).toFixed(2);
+ const vals=[[tr('轴标题'),m.labelSize],[tr('刻度'),m.tickSize]];
+ if(m.legend)vals.push([tr('图例'),m.legendSize]);if(m.title)vals.push([tr('图题'),m.titleSize]);
+ m.notes.forEach((t,i)=>{if(!(key==='nature'&&/^[a-z]$/.test(t.text)&&t.bold&&pts(t.size)===8))vals.push([tr('标注 ')+(i+1),t.size])});
+ const lines=[[tr('轴线'),m.axisWidth]];
+ if(m.tick!=='none')lines.push([tr('刻度线'),m.axisWidth*.88]);
+ if(m.grid)lines.push([tr('网格'),.55]);if(m.legendBox)lines.push([tr('图例框'),.6]);
+ m.series.forEach((c,i)=>{if(c.show){if(c.type!=='dots')lines.push([tr('曲线 ')+(i+1),c.width]);if(c.err!==-1)lines.push([tr('误差棒 ')+(i+1),c.eWidth]);if(c.type!=='line')lines.push([tr('标记描边 ')+(i+1),Math.min(1,c.size/4)])}});
+ const alerts=[];
+ for(const [list,lo,hi] of [[vals,s.fontMin,s.fontMax],[lines,s.lineMin,s.lineMax]])for(const [k,v] of list)if(v*scale<lo-1e-8||v*scale>hi+1e-8)alerts.push(k+' '+pts(v)+' pt');
+ if(ht>s.limit)alerts.push(tr('高度超限'));
+ if(key==='acs'&&w>240*25.4/72&&(w<300*25.4/72||w>504*25.4/72))alerts.push(tr('栏宽超出范围'));
+ if(key!=='acs'&&!s.widths.includes(w))alerts.push(tr('宽度与标准栏宽不同'));
+ if(key==='nature'&&!['Arial','Helvetica'].includes(m.face))alerts.push(tr('建议用 Arial 或 Helvetica'));
+ const note=alerts.length?tr('需要复核：')+alerts.join(uiLang==='en'?', ':'、'):key==='rsc'?tr('请按最终尺寸目视检查清晰度。'):tr('未检出超出以上数值范围的项目。');
+ const detail=[...vals,...lines].slice(0,15).map(([k,v])=>k+' '+pts(v)).join(' · ');
+ return '<div class="specresult"><b>'+tr('排版后 ')+w+' × '+(+ht.toFixed(2))+' mm · '+(scale*100).toFixed(1)+'%</b><p>'+detail+(uiLang==='en'?' (pt)':'（pt）')+'</p><div style="color:'+(alerts.length?'#a34214':'#166551')+'">'+note+'</div></div>'
+}
+function journalDialog(){
+ const key=Object.hasOwn(specs,m.journal)?m.journal:'acs';
+ dialog(tr('期刊规格与缩放检查'),'<p>'+tr('选择目标期刊和排版宽度，先检查现有图形，再决定是否套用预设。')+'</p><label>'+tr('作者指南')+'<select id="publication">'+opt(Object.entries(specs).map(([k,v])=>[k,tr(v.name)]),key)+'</select></label><div id="policy"></div><div class="fields"><label>'+tr('栏宽')+'<select id="column"></select></label><label>'+tr('排版宽度 (mm)')+'<input type="number" id="target" min="5" max="500" step="0.1"></label></div><div id="inspection"></div><p id="proposal"></p><small>'+tr('检查仅覆盖图内选定指标。组合图、图注、字号可读性和最后的投稿文件请另外核对。普通图、ACS 和 RSC 用 Times New Roman。Nature 主刊图内采用无衬线字体 Arial。应用后可以撤销。')+'</small><div class="end"><button id="dismiss">'+tr('保持现状')+'</button><button class="primary" id="use">'+tr('应用期刊预设')+'</button></div>');
+ const policy=() =>specs[$('publication').value];
+ function inspect(){
+  const w=+$('target').value,k=$('publication').value,s=policy(),i=+$('column').value;
+  $('inspection').innerHTML=w>=5&&w<=500?specCheck(k,w):tr('请填写 5–500 mm 的排版宽度');
+  $('proposal').textContent=tr('软件推荐值 · ')+s.widths[i]+' × '+s.heights[i]+(uiLang==='en'?' mm, ':' mm，')+journalFace(k)+tr('，轴标题 ')+s.sizes[0]+tr(' pt，刻度与图例 ')+s.sizes[1]+tr(' pt，曲线 ')+s.sizes[2]+tr(' pt，轴线 ')+s.sizes[3]+(uiLang==='en'?' pt.':' pt。');
+  $('use').textContent=tr('应用 ')+s.widths[i]+tr(' mm 预设')
+ }
+ function col(){$('target').value=policy().widths[+$('column').value];inspect()}
+ function change(){
+  let s=policy();
+  $('policy').innerHTML='<p>'+tr(s.rule)+'</p><small>'+s.links.map(([t,u])=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+tr(t)+' ↗</a>').join('　')+'</small>';
+  $('column').innerHTML=opt([[0,tr('单栏 · ')+s.widths[0]+' mm'],[1,tr('双栏 · ')+s.widths[1]+' mm']],m.w===s.widths[1]?1:0);
+  col()
+ }
+ $('publication').onchange=change;$('column').onchange=col;$('target').oninput=inspect;change();
+ $('dismiss').onclick=closeModal;$('use').onclick=()=>{useSpec($('publication').value,+$('column').value);closeModal();say(tr('已应用排版尺寸，仍可调整各项格式'))}
+}
+$('journal').onclick=journalDialog;
+
+// PNG physical resolution (pHYs) in pixels per metre.
+function withDpi(bytes,dpi){
+ const chunk=new Uint8Array(21),v=new DataView(chunk.buffer);
+ v.setUint32(0,9);chunk.set([112,72,89,115],4);
+ v.setUint32(8,Math.round(dpi/.0254));v.setUint32(12,Math.round(dpi/.0254));chunk[16]=1;
+ let crc=0xffffffff;
+ for(const byte of chunk.slice(4,17)){crc^=byte;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ v.setUint32(17,(crc^0xffffffff)>>>0);
+ const input=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),parts=[bytes.slice(0,8)];
+ for(let p=8;p<bytes.length;){
+  const len=input.getUint32(p)+12,kind=String.fromCharCode(...bytes.slice(p+4,p+8));
+  if(kind!=='pHYs')parts.push(bytes.slice(p,p+len));if(kind==='IHDR')parts.push(chunk);p+=len
+ }
+ return new Blob(parts,{type:'image/png'})
+}
+function tiffRGB(ctx,w,h,dpi){
+ const offset=192,head=new Uint8Array(offset),v=new DataView(head.buffer);
+ const short=(p,x)=>v.setUint16(p,x,true),long=(p,x)=>v.setUint32(p,x,true);
+ short(0,0x4949);short(2,42);long(4,8);short(8,13);
+ const tags=[[256,4,w],[257,4,h],[258,3,172,3],[259,3,1],[262,3,2],[273,4,offset],[277,3,3],[278,4,h],[279,4,w*h*3],[282,5,180],[283,5,180],[284,3,1],[296,3,2]];
+ tags.forEach(([tag,t,value,n],i)=>{const p=10+i*12;short(p,tag);short(p+2,t);long(p+4,n||1);long(p+8,value)});
+ short(172,8);short(174,8);short(176,8);long(180,dpi);long(184,1);
+ const parts=[head];
+ for(let row=0;row<h;row+=128){
+  const count=w*Math.min(128,h-row),bytes=new Uint8Array(count*3),rgba=ctx.getImageData(0,row,w,count/w).data;
+  for(let i=0,j=0;i<count*4;i+=4){bytes[j++]=rgba[i];bytes[j++]=rgba[i+1];bytes[j++]=rgba[i+2]}
+  parts.push(bytes)
+ }
+ return new Blob(parts,{type:'image/tiff'})
+}
+function printPlot(){
+ const st=document.createElement('style');
+ st.textContent='@page{size:'+m.w+'mm '+m.h+'mm;margin:0}@media print{#sheet svg{width:'+m.w+'mm!important;height:'+m.h+'mm!important}}';
+ document.head.appendChild(st);
+ window.addEventListener('afterprint',()=>st.remove(),{once:true});
+ window.print()
+}
+async function raster(svg,dpi,asTiff=false){
+ const w=Math.round(m.w*dpi/25.4),h=Math.round(m.h*dpi/25.4);
+ if(w*h>46000000||Math.max(w,h)>15000)throw Error(tr('像素过多，请减小画布或降低分辨率。'));
+ const source=svg.replace(/width="[^"]+mm" height="[^"]+mm"/,'width="'+w+'" height="'+h+'"');
+ const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
+ try{
+  let img=new Image();img.src=url;await img.decode();
+  let c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');
+  if(asTiff){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
+  ctx.drawImage(img,0,0,w,h);
+  if(asTiff)return tiffRGB(ctx,w,h,dpi);
+  const b=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+  if(!b)throw Error(tr('导出失败，请调低分辨率。'));
+  return withDpi(new Uint8Array(await b.arrayBuffer()),dpi)
+ }finally{URL.revokeObjectURL(url)}
+}
+function exportDialog(){
+ if(!svgText)return say(tr('请先修正图形参数'));
+ dialog(tr('导出图片'),'<p>'+tr('SVG 保留文字与线条。TIFF 为白底 RGB 无压缩。PDF 通过浏览器打印，选择“另存为 PDF”，关闭页眉页脚，使用原始尺寸并复查纸张大小。')+'</p>'+
+ pair('<label>'+tr('文件类型')+'<select id="format">'+opt(['PNG','SVG','TIFF','PDF'],m.journal==='rsc'?'TIFF':m.journal==='nature'?'SVG':'PNG')+'</select></label>','<label>'+tr('分辨率')+'<select id="dpi">'+opt([150,300,600,1200].map(n=>[n,n+' dpi']),600)+'</select></label>')+
+ '<div class="sub" id="pixels"></div><div class="end"><button id="make" class="primary">'+tr('保存图片')+'</button></div>');
+ if(figureView().review.some(item=>item.pending)){
+  $('pixels').insertAdjacentHTML('beforebegin','<button id="reviewLabels" class="link">'+tr('有临时英文标签，请在导出前核对。')+' '+tr('检查图内英文')+' →</button>');
+  $('reviewLabels').onclick=labelDialog
+ }
+ const update=()=>{let f=$('format').value,png=['PNG','TIFF'].includes(f),dpi=+$('dpi').value;$('dpi').disabled=!png;$('pixels').textContent=m.w+' × '+m.h+' mm · '+(png?Math.round(m.w*dpi/25.4)+' × '+Math.round(m.h*dpi/25.4)+' px':f==='PDF'?tr('浏览器打印'):tr('矢量图'))+(m.transparent&&['SVG','PNG'].includes(f)?tr(' · 透明背景'):tr(' · 白底'));$('make').textContent=f==='PDF'?tr('打开打印预览'):tr('保存图片')};
+ $('dpi').onchange=$('format').onchange=update;update();
+ $('make').onclick=async e=>{
+  const b=e.target;b.disabled=true;
+  try{
+   if($('format').value==='PDF'){closeModal();printPlot();return}
+   if($('format').value==='TIFF')download(await raster(svgText,+$('dpi').value,true),filename('.tif'));
+   else if($('format').value==='PNG')download(await raster(svgText,+$('dpi').value),filename('.png'));
+   else download(new Blob([svgText],{type:'image/svg+xml;charset=utf-8'}),filename('.svg'));
+   closeModal();say(tr('已生成图片'))
+  }catch(ex){error(ex)}finally{b.disabled=false}
+ }
+}
+$('export').onclick=exportDialog;
+function originName(value,fallback){
+ return String(value).replace(/[^a-zA-Z0-9 \u4e00-\u9fff.,_+\-()[\]°μλ]/g,' ').trim().slice(0,60)||fallback
+}
+function originScript(m=figureView()){
+ const shown=m.series.filter(s=>s.show),cols=[m.x,...shown.map(s=>s.k)];
+ if(!shown.length)throw Error(tr('请选择待导出的曲线'));
+ const script=['newbook sheet:=1;','wks.nCols='+cols.length+';'];
+ for(const [j,k] of cols.entries()){
+  const c=j+1;
+  script.push('wks.col'+c+'.lname$="'+originName(j===0?m.a.title:shown[j-1].name,'Col '+c)+'";');
+  for(let i=0;i<d.r.length;){
+   if(d.r[i][k]===null){i++;continue}
+   const start=i,chunk=[];
+   while(i<d.r.length&&chunk.length<32&&d.r[i][k]!==null)chunk.push(String(d.r[i++][k]));
+   if(chunk.length===1)script.push('col('+c+')['+i+']='+chunk[0]+';');
+   else script.push('range cnTmpData='+c+'['+(start+1)+':'+i+'];','cnTmpData={'+chunk.join(',')+'};')
+  }
+ }
+ const type={line:200,dots:201,both:202}[shown[0].type]||200;
+ script.push('plotxy iy:=(1,'+(cols.length===2?'2':'2:'+cols.length)+') plot:='+type+';',
+ 'label -xb "'+originName(m.a.title,'X')+'";','label -yl "'+originName(m.b.title,'Y')+'";',
+ 'xb.fsize='+m.labelSize+';','yl.fsize='+m.labelSize+';','layer.x.label.pt='+m.tickSize+';','layer.y.label.pt='+m.tickSize+';','legend -r;','legend.fsize='+m.legendSize+';');
+ if(shown.length>1)script.push('layer -gu;');
+ shown.forEach((s,i)=>{
+  const rgb=s.color.slice(1).match(/../g).map(t=>parseInt(t,16)).join(',');
+  script.push('layer.plot='+(i+1)+';','set %C -c color('+rgb+');');
+  if(type!==201)script.push('set %C -w '+Math.round(s.width*500)+';')
+ });
+ for(const [a,k] of [[m.a,'x'],[m.b,'y']]){
+  if(!a.log&&!a.reverse){
+   if(a.min!=='')script.push('layer.'+k+'.from='+a.min+';');
+   if(a.max!=='')script.push('layer.'+k+'.to='+a.max+';');
+   if(a.step!=='')script.push('layer.'+k+'.inc='+a.step+';')
+  }
+ }
+ if(faces.includes(m.face))for(const obj of ['xb','yl','layer.x.label','layer.y.label','legend'])script.push(obj+'.font=font('+m.face+');');
+ return script.join('\r\n')
+}
+function tsv(){
+ const shown=m.series.filter(s=>s.show),idx=[m.x];for(const s of shown){idx.push(s.k);if(s.err>=0)idx.push(s.err)}
+ return [idx.map(i=>originName(d.h[i],'Column '+(i+1)).replace(/^[=+\-@]/,"'$&")),...d.r.map(r=>idx.map(i=>r[i]))].map(r=>r.join('\t')).join('\r\n')
+}
+function originDialog(){
+ if(!m.series.some(s=>s.show))return say(tr('请显示至少一个数据系列'));
+ dialog(tr('在 Origin 中继续编辑'),'<p>'+tr('复制下方 LabTalk 脚本，在 Origin 中打开「窗口 → 脚本窗口」（Window → Script Window），粘贴后选中本次粘贴的全部命令，按 Enter 执行。建议先保存当前工程。')+'</p><p>'+tr('新建工作簿和图形，传入可见系列的 X、Y 值、简化名称、配色、字号和基础线宽。使用首条曲线的图型。误差列请用 TSV 转移；图幅、标注、线型、对数轴和反向轴等需在 Origin 里另调。')+'</p><textarea id="scriptBox" readonly spellcheck="false" aria-label="'+tr('生成的 Origin 脚本')+'"></textarea><small>'+tr('含实际数据，请只在本机使用。特殊字符会简化；长脚本也可以下载保存后再打开。')+'</small><div class="end"><button id="tsv">'+tr('数据 TSV')+'</button><button id="ogs">'+tr('保存 .ogs')+'</button><button id="copy" class="primary">'+tr('复制绘图脚本')+'</button></div>');
+ const box=$('scriptBox');box.value=originScript();
+ $('tsv').onclick=()=>download(new Blob(['\uFEFF'+tsv()],{type:'text/tab-separated-values;charset=utf-8'}),filename('.tsv'));
+ $('ogs').onclick=()=>download(new Blob(['\uFEFF[Main]\r\n'+originScript()+'\r\n'],{type:'text/plain;charset=utf-8'}),filename('.ogs'));
+ $('copy').onclick=async()=>{
+  box.focus();box.select();
+  try{if(navigator.clipboard)await navigator.clipboard.writeText(box.value);else if(!document.execCommand('copy'))throw Error();$('copy').textContent=tr('已复制')}
+  catch{$('err').textContent=tr('已选中脚本，请按 Ctrl+C 手动复制。')}
+ }
+}
+$('origin').onclick=originDialog;
+setupLanguage();
+refresh();
+
+</script>
+</body>
+</html>

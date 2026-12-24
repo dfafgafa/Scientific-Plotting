@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Scientific Plotting</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#334ec9"/><path d="M5 25C10 25 10 10 15 10S21 26 25 26Q29 26 31 18" stroke="white" fill="none" stroke-width="2.6"/><circle cx="25.5" cy="10" r="3" fill="#acf1de"/></svg><span>Scientific <b>Plotting</b></span></div>
+<input id="filename" aria-label="项目名" title="修改项目名" maxlength="48">
+<div class="grow"></div>
+<div id="language" role="group" aria-label="界面语言" title="图内文字始终使用英文">
+<button type="button" data-lang="zh" lang="zh-CN" aria-pressed="true">中文</button>
+<button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+</div>
+<button class="ghost icon" id="undo" title="撤销 Ctrl+Z" aria-label="撤销" data-icon="undo"></button>
+<button class="ghost icon" id="redo" title="重做 Ctrl+Y" aria-label="重做" data-icon="redo"></button>
+<div class="divider"></div>
+<button class="ghost" id="open" data-icon="folder">打开项目</button>
+<button class="ghost" id="save" data-icon="save">保存项目</button>
+<button id="origin" data-icon="external">Origin</button>
+<button class="primary" id="export" data-icon="down">导出图片</button>
+<input type="file" id="project" accept=".json" hidden>
+</header>
+<div class="workspace">
+<aside id="left">
+<div class="row"><h2>数据源</h2><button class="link" id="samples">切换示例</button></div>
+<button class="import" id="import" data-icon="sheet">导入或粘贴数据</button>
+<div id="meta"></div>
+<div id="preview"></div>
+<button id="map" class="flat" data-icon="columns">设置 X、Y 和误差列</button>
+<div class="hr"></div>
+<div class="row"><h2>数据系列 <span id="total"></span></h2><button class="link" id="all">显示全部</button></div>
+<div id="series"></div>
+<div id="labelTools"><button class="link" id="labels">图内英文</button></div>
+<div class="hr"></div>
+<h2>图形样式</h2>
+<div class="presets" id="presets"></div>
+<button id="journal" class="import" data-icon="columns">期刊规格与检查</button>
+<p id="journalLabel"></p>
+<div class="fill"></div>
+<div class="local"><i></i> 离线运行 · 数据留在本机</div>
+</aside>
+<main>
+<div id="toolbar" class="row">
+<div class="group"><button id="select" class="chosen" data-icon="select">选择</button><button id="text" data-icon="type">标注</button></div><div class="group"><button id="runfit">自动拟合</button><button id="threeD">3D 瀑布图</button></div>
+<div class="group"><button id="minus" title="缩小" aria-label="缩小" data-icon="minus"></button><button id="fit" title="适应窗口">适应</button><button id="plus" title="放大" aria-label="放大" data-icon="plus"></button></div>
+</div>
+<div id="alert" role="alert" hidden></div>
+<div id="stage"><div id="sheet" lang="en" tabindex="0" aria-label="科研图，点击图中元素进行编辑"></div></div>
+<div id="status" class="row"><span id="size"></span><span id="hint">点击图形编辑 · 拖动图例或文字</span></div>
+</main>
+<aside id="right">
+<nav id="tabs"><button data-tab="curve">曲线</button><button data-tab="axis">坐标轴</button><button data-tab="font">文字</button><button data-tab="fit">拟合</button><button data-tab="page">画布</button></nav>
+<div id="panel"></div>
+</aside>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="modal"><div class="row"><h3 id="dt"></h3><button id="close" class="ghost icon" data-icon="close" aria-label="关闭"></button></div><div id="content"></div></dialog>
+<script>
+'use strict';
+//CODE
+</script>
+</body>
+</html>
