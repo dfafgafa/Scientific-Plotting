@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; connect-src 'none'; form-action 'none'; object-src 'none'">
+<title>Scientific Plotting · 科研绘图</title>
+<meta name="description" content="在浏览器中绘制光谱、XRD 和三维瀑布图，拟合荧光寿命，导出 SVG、PNG、TIFF。Scientific Plotting for spectra, curve fitting and publication figures.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIiB2aWV3Qm94PSIwIDAgMzYgMzYiIHdpZHRoPSIzNCIgaGVpZ2h0PSIzNCI+PHJlY3Qgd2lkdGg9IjM2IiBoZWlnaHQ9IjM2IiByeD0iMTAiIGZpbGw9IiMzMzRlYzkiLz48cGF0aCBkPSJNNSAyNUMxMCAyNSAxMCAxMCAxNSAxMFMyMSAyNiAyNSAyNlEyOSAyNiAzMSAxOCIgc3Ryb2tlPSJ3aGl0ZSIgZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIyLjYiLz48Y2lyY2xlIGN4PSIyNS41IiBjeT0iMTAiIHI9IjMiIGZpbGw9IiNhY2YxZGUiLz48L3N2Zz4=">
+<style>*{box-sizing:border-box}
+:root{--ink:#112344;--accent:#304fd1;--light:#ebefff;--muted:#566887;--line:#dce3f0;--tap:#162fa4;--curve:cubic-bezier(.2,.75,.3,1);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);font-size:16px;background:white;scroll-behavior:smooth;scroll-padding-top:68px}
+body,h1,h2,h3,p{margin:0}
+#alert{display:none}
+[hidden],html[lang=zh-CN] span[lang=en],html[lang=en] span:has(+span[lang=en]){display:none!important}
+button,input{font:inherit;cursor:pointer;color:inherit;min-width:0}
+button{background:transparent;border:0;padding:0}
+button,a{touch-action:manipulation;transition:color .16s,background .16s,box-shadow .18s,transform .18s}
+a{text-decoration:none;color:inherit}
+:focus-visible{outline:3px solid #6e87fd;outline-offset:4px}
+::selection{background:#cdd8ff;color:#092255}
+.symbols{position:absolute;width:0;height:0;overflow:hidden}
+.i{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.skip{position:fixed;z-index:22;top:-120px;left:12px;background:white;padding:9px}.skip:focus{top:12px}
+.wrap{width:min(1184px,89%);margin-inline:auto}
+header{position:sticky;top:0;background:#fffffff7;border-bottom:1px solid #e9edfa;z-index:10}
+.bar,.logo,nav,.tools,nav>a,.locales,.btn,.text-link,.demo-head,.view,.view button,.controls,#sliders,.eyebrow,.heading,.filters,.actions,footer,.card-txt,summary{display:flex;align-items:center}
+.bar{height:73px;gap:31px}
+.logo{font-size:22px;font-weight:720;letter-spacing:-.9px;gap:10px;white-space:nowrap;margin-right:auto;color:#0e2040}
+.logo svg{width:36px;height:36px}
+.logo b{color:var(--accent);font-weight:720}
+nav{gap:35px}
+nav a,.locales{font-size:15px;font-weight:540;gap:5px;color:#344361}
+nav a:hover,.locales:hover,.text-link:hover,summary:hover{color:var(--accent)}
+nav .i{width:16px}
+.tools{border-left:1px solid var(--line);padding-left:28px;margin-left:-2px}
+.locales{gap:8px;font-size:14px}
+#burger{display:none}
+.cover{position:relative;isolation:isolate;background:linear-gradient(112deg,#f8faff 5%,#f4f7ff 55%,#e6edff);overflow:hidden;border-bottom:1px solid #e6ebfc}
+.backdrop{position:absolute;z-index:-1;inset:0;background-image:radial-gradient(#345dd833 1px,transparent 1.1px);background-size:21px 21px;mask-image:linear-gradient(to right,transparent 10%,#0001 34%,black 85%)}
+.cover:before{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse 41% 64% at 78% 64%,#ccd8ff 0%,transparent 100%)}
+.hero{display:grid;grid-template-columns:minmax(0,.87fr) minmax(0,1.13fr);gap:5.6%;align-items:center;padding:62px 0 68px}
+.eyebrow{font-size:14px;font-weight:590;letter-spacing:.02em;color:#3151ac;gap:8px;margin-bottom:23px}
+.eyebrow .i{height:19px;width:19px}
+h1{font-size:clamp(55px,5.5vw,78px);line-height:1.19;letter-spacing:-.024em;margin-left:-.04em;font-weight:760}
+em{font-style:normal;color:var(--accent)}
+.intro>p{line-height:1.86;font-size:17px;color:#475979;max-width:430px;margin:24px 0 31px;text-wrap:balance}
+.actions{gap:14px;flex-wrap:wrap}
+.btn{min-height:54px;border-radius:11px;font-weight:620;font-size:16px;gap:12px;justify-content:center;padding:0 24px;white-space:nowrap}
+.blue{background:var(--accent);color:#fff;box-shadow:0 5px 12px #304fd122}
+.blue:hover{background:#203fb9;box-shadow:0 8px 22px #304fd135;transform:translateY(-2px)}
+.btn .i{height:20px;width:20px;stroke-width:2}
+.btn.plain{background:#ffffffcf;color:#233558;box-shadow:inset 0 0 0 1px #c6d2ea;gap:10px}
+.plain:hover{color:var(--accent);box-shadow:inset 0 0 0 1px #8da4e5;transform:translateY(-2px)}
+.minor,.controls{font-size:13px;color:var(--muted)}
+.minor{margin-top:17px}
+.demo{background:#fff;border:1px solid #d9e1f2;padding:21px 25px 15px;border-radius:20px;box-shadow:0 3px 6px #213f8e05,0 19px 50px -14px #233c8430,0 40px 68px -45px #395ec522}
+.demo-head,.controls,.heading,.card-txt,footer{justify-content:space-between}
+.view{padding:4px;background:#eff2fa;border-radius:10px;gap:2px}
+.view button{padding:8px 13px;gap:7px;color:#536485;font-size:14px;font-weight:600;border-radius:7px}
+.view button:hover{color:var(--accent)}
+.view button[aria-pressed=true]{color:var(--accent);background:white;box-shadow:0 1px 5px #1d396820}
+.text-link{gap:6px;font-size:14px;font-weight:630;color:var(--accent);width:fit-content}
+.text-link:hover{color:var(--tap)}
+.text-link .i{height:17px;width:17px}
+.figure{display:grid;place-items:center}
+.figure>svg{display:block;max-width:100%;width:100%;height:100%;object-fit:contain;font-family:"Times New Roman",Times,serif}
+#stage{width:100%;height:clamp(280px,26vw,373px);margin:12px auto 4px}
+#stage svg{width:100%;height:100%;min-height:0}
+.controls{min-height:42px;padding-top:12px;border-top:1px solid #e9edf5;gap:12px}
+.simnote{display:flex;align-items:center;gap:8px}
+.simnote:before{content:"";width:7px;height:7px;border-radius:100%;background:#19a990}
+#sliders{gap:12px}
+#spacing{width:114px;margin:0;height:22px;accent-color:var(--accent);background:transparent}
+#resetView{display:grid;place-items:center;width:28px;height:28px;border-radius:6px}
+#resetView:hover{background:#eff2fc;color:var(--accent)}
+#resetView svg{width:17px;height:17px}
+.section{padding-block:72px 84px}
+.heading{gap:22px;align-items:flex-end;margin-bottom:30px}
+h2{font-size:35px;letter-spacing:-.038em;line-height:1.26}
+.heading p,.guide-left p{font-size:16px;line-height:1.7;color:var(--muted);margin-top:10px}
+.filters{gap:5px;flex-wrap:wrap}
+.filters button{border-radius:8px;color:#536382;font-size:14px;line-height:1.5;padding:8px 15px}
+.filters button:hover{color:var(--accent);background:#f6f8ff}
+.filters [aria-pressed=true]{background:#e9eeff;color:var(--accent);font-weight:650}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.sample{border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:20px 22px;display:flex;flex-direction:column;box-shadow:0 3px 7px #1c386204}
+.sample:hover{border-color:#afbeea;transform:translateY(-3px);box-shadow:0 8px 24px #1c386212}
+.sample .figure{height:auto;aspect-ratio:1.52;overflow:hidden;padding:3px 5px}
+.figure{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.sample[data-id="decay"] .figure{padding:0}
+.card-txt{margin-top:16px;border-top:1px solid #ecf0f7;padding-top:18px;gap:12px}
+.card-txt h3{font-size:18px;letter-spacing:-.015em;font-weight:650}
+.card-txt p{color:var(--muted);font-size:14px;line-height:1.5;margin-top:5px}
+.card-txt .i{width:20px;height:20px;color:#5b6b90}
+.sample:hover .card-txt h3,.sample:hover .card-txt .i{color:var(--accent)}
+#guide{background:#f7f9fe;border-block:1px solid #e9edfa}
+.guide-wrap{display:grid;grid-template-columns:1fr 2.04fr;gap:48px}
+.guide-left .text-link{margin-top:23px}
+details{border-top:1px solid var(--line);counter-increment:step}
+.walkthrough{counter-reset:step;border-bottom:1px solid var(--line)}
+summary{gap:17px;font-size:18px;font-weight:620;cursor:pointer;list-style:none;padding:22px 0;line-height:1.5}
+summary::-webkit-details-marker{display:none}
+summary:before{content:counter(step,decimal-leading-zero);font:600 14px/1.5 Consolas,monospace;color:#4d65c9}
+summary:after{content:"";height:17px;width:17px;flex-shrink:0;margin-left:auto;
+ background:linear-gradient(currentColor,currentColor) no-repeat center/100% 1.6px,linear-gradient(currentColor,currentColor) no-repeat center/1.6px 100%}
+details[open] summary:after{background-size:100% 1.6px,0 0}
+details>div{font-size:15px;line-height:1.85;color:#485a7a;padding:0 36px 25px 33px}
+details p+p,details p+a{margin-top:12px}
+footer{padding-block:28px}
+footer .logo{font-size:17px;letter-spacing:-.5px;gap:8px}
+footer .logo svg{width:28px;height:28px}
+html[lang=en] h1{font-family:Arial,sans-serif;font-size:clamp(46px,4.98vw,70px);line-height:1.07;letter-spacing:-.05em}
+html[lang=en] .intro>p{line-height:1.66}
+html[lang=en] .btn{padding-inline:20px}
+@media(max-width:1130px){
+ .hero{gap:4%;padding:50px 0}.intro>p{font-size:16px;margin:20px 0 25px}
+ .btn,html[lang=en] .btn{padding-inline:17px;font-size:15px;gap:8px;min-height:49px}
+ .actions{gap:10px}.demo{padding:16px 18px 12px}.view button{font-size:13px;padding:8px 10px}
+ .gallery{gap:17px}.sample{padding:16px}.card-txt h3{font-size:17px}
+ .section{padding-block:56px}.filters button{padding:8px 12px}.guide-wrap{gap:30px}
+}
+@media(max-width:980px){
+ .wrap{width:92%}.hero{gap:3%;grid-template-columns:45fr 55fr}
+ .bar{gap:24px}.tools{padding-left:22px}nav{gap:25px}
+ .intro>p{font-size:15px}.btn,html[lang=en] .btn{padding-inline:13px;font-size:14px}
+ .eyebrow{margin-bottom:16px}
+ #stage{height:26vw}h1{font-size:5.9vw}.demo{padding:14px 15px 10px}
+ html[lang=en] h1{font-size:5.35vw}
+ .view button{padding:8px 9px;gap:4px}.view .i{display:none}.filters{gap:3px}
+ .card-txt p{font-size:13px}.heading p{font-size:14px}.sample .figure{padding:0}
+}
+@media(max-width:810px){
+ .wrap{width:min(89.5%,640px)}
+ .bar{height:63px}.logo{font-size:19px;gap:8px}.logo svg{width:31px;height:31px}
+ #burger{display:grid;place-items:center;height:36px;width:30px;margin-right:-5px}
+ .tools{padding:0;border:0;gap:16px}
+ nav{display:none;position:absolute;top:100%;left:0;right:0;background:white;box-shadow:0 12px 18px #1424430f;padding:9px 5% 16px;border-top:1px solid var(--line)}
+ nav.on{display:block}nav a{padding:13px 0}
+ .hero{grid-template-columns:1fr;gap:35px;padding:43px 0 46px}
+ .intro{text-align:center}.eyebrow,.actions{justify-content:center}
+ .intro>p{margin:18px auto 24px;max-width:470px;font-size:16px;line-height:1.72}
+ h1{font-size:clamp(45px,9vw,62px)}html[lang=en] h1{font-size:clamp(42px,8.5vw,62px)}
+ .btn,html[lang=en] .btn{font-size:15px;padding-inline:21px}
+ .demo{padding:17px 20px 10px}
+ .view button{font-size:14px;padding:8px 12px;gap:6px}.view .i{display:block}
+ #stage{height:auto;aspect-ratio:1.54}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .heading{align-items:flex-start;flex-direction:column;gap:16px;margin-bottom:20px}
+ .section{padding-block:46px 54px}h2{font-size:30px}
+ .guide-wrap{grid-template-columns:1fr;gap:26px}.guide-left .text-link{margin-top:12px}
+ .minor{margin-top:13px}
+}
+@media(max-width:540px){
+ .wrap{width:90%}.bar{gap:6px}.logo{font-size:17px;gap:6px;letter-spacing:-.65px}.logo svg{width:29px;height:29px}
+ .locales{font-size:13px;gap:4px}.tools{gap:10px}.eyebrow{font-size:13px}
+ .hero{gap:27px;padding:33px 0 37px}
+ .intro>p{font-size:15px;line-height:1.72;margin:15px auto 22px;text-wrap:pretty}
+ .minor{font-size:12px}.actions{gap:10px}.btn,html[lang=en] .btn{padding-inline:12px;font-size:14px;min-height:46px;gap:7px}
+ .actions .btn{flex:1}.actions .i{width:17px;height:17px}
+ .demo{padding:12px 12px 7px;border-radius:14px}.view button{padding:7px 8px;font-size:12px}
+ .view .i{display:none}.view{gap:1px;padding:3px}
+ .demo .text-link{font-size:12px;gap:2px}.demo .text-link svg{width:14px;height:14px}
+ #stage{margin:9px 0 3px}#sliders{gap:7px}#spacing{width:77px}.controls{font-size:12px;min-height:36px;padding-top:6px;gap:5px}
+ #resetView{width:24px}.simnote{gap:5px}.gallery{grid-template-columns:1fr}
+ .filters{gap:2px;row-gap:6px}.filters button{padding:8px 11px;font-size:13px}
+ html[lang=en] .filters button{font-size:12px;padding-inline:7px}
+ .card-txt{margin-top:10px;padding-top:14px}
+ .guide-left p{font-size:15px}summary{font-size:16px;gap:10px;padding:17px 0}
+ details>div{padding:0 4px 18px 27px;font-size:14px}.section{padding-block:38px 42px}
+ footer .logo{font-size:15px}footer .text-link{font-size:13px}
+}
+@media(max-width:385px){
+ .locales .i,.actions .i{display:none}.logo{font-size:16px}
+ .btn,html[lang=en] .btn{padding-inline:8px;font-size:13px}
+ h1{font-size:42px}html[lang=en] h1{font-size:39px}
+ .controls,.demo .text-link,.view button{font-size:11px}.filters button{font-size:12px;padding-inline:8px}
+ html[lang=en] .filters button{padding-inline:6px;font-size:11px}
+ .demo{padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body id="top">
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+ <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+ <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5z"/><path d="m8.6 11.7 2.3 2.4 4.9-5.1"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9 4 6 4 2 4v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2v14"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+ <symbol id="cube" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+ <symbol id="line" viewBox="0 0 24 24"><path d="M3 4v16h18M6 14l5-6 4 4 6-8"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+ <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6"/></symbol>
+</svg>
+<a class="skip" href="#main"><span>跳到正文</span><span lang="en">Skip to content</span></a>
+<header><div class="wrap bar">
+ <a href="#top" class="logo"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#334ec9"/><path d="M5 25C10 25 10 10 15 10S21 26 25 26Q29 26 31 18" stroke="white" fill="none" stroke-width="2.6"/><circle cx="25.5" cy="10" r="3" fill="#acf1de"/></svg><span>Scientific <b>Plotting</b></span></a>
+ <nav id="navigation" aria-label="页面导航" data-label="Navigation">
+  <a href="#gallery"><span>示例图库</span><span lang="en">Gallery</span></a>
+  <a href="#guide"><span>使用教程</span><span lang="en">Quick guide</span></a>
+  <a href="https://github.com/dfafgafa/Scientific-Plotting" target="_blank" rel="noopener noreferrer">GitHub <svg class="i" aria-hidden="true"><use href="#out"/></svg></a>
+ </nav>
+ <div class="tools">
+  <button class="locales" id="locale" aria-label="切换到英文" data-label="Switch to Chinese"><svg class="i" aria-hidden="true"><use href="#globe"/></svg><span>English</span><span lang="en">简体中文</span></button>
+  <button id="burger" aria-controls="navigation" aria-expanded="false" aria-label="菜单" data-label="Menu"><svg class="i" aria-hidden="true"><use href="#menu"/></svg></button>
+ </div>
+</div></header>
+<main id="main">
+ <section class="cover">
+  <div class="backdrop"></div>
+  <div class="wrap hero">
+   <div class="intro">
+    <div class="eyebrow"><svg class="i" aria-hidden="true"><use href="#shield"/></svg><span>数据在本机处理，无需上传</span><span lang="en">Your data stays on your device</span></div>
+    <h1><span>从原始数据<br>到<em>科研图表</em></span><span lang="en">From raw data<br>to <em>clear figures</em></span></h1>
+    <p><span>在浏览器里绘制光谱和衍射图，拟合荧光寿命。调整坐标轴、图例和字体，导出 SVG、PNG 或 TIFF。</span><span lang="en">Plot spectra and diffraction patterns, fit fluorescence decays, and fine-tune every axis, legend and label. Export SVG, PNG or TIFF for papers and presentations.</span></p>
+    <div class="actions">
+     <a class="btn blue" href="editor.html" data-open><span>开始绘图</span><span lang="en">Start plotting</span><svg aria-hidden="true" class="i"><use href="#arrow"/></svg></a>
+     <a class="btn plain" href="Scientific-Plotting.zip" download="Scientific-Plotting.zip"><svg aria-hidden="true" class="i"><use href="#download"/></svg><span>下载离线版</span><span lang="en">Download offline</span></a>
+    </div>
+    <div class="minor"><span>无需注册，也不用安装 Python 或 Origin</span><span lang="en">No account, Python or Origin required</span></div>
+   </div>
+   <div class="demo" aria-label="光谱交互示例" data-label="Interactive spectra">
+    <div class="demo-head">
+     <div class="view" role="group" aria-label="光谱视图" data-label="Spectrum view">
+      <button id="stack" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#cube"/></svg><span>3D 瀑布图</span><span lang="en">3D waterfall</span></button>
+      <button id="overlay" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#line"/></svg><span>二维叠图</span><span lang="en">2D overlay</span></button>
+     </div>
+     <a id="demo-open" data-open href="editor.html?demo=waterfall" class="text-link"><span>编辑此图</span><span lang="en">Edit plot</span><svg class="i" aria-hidden="true"><use href="#out"/></svg></a>
+    </div>
+    <div id="stage" class="figure"></div>
+    <div class="controls">
+     <div class="simnote"><span>7 组模拟光谱</span><span lang="en">7 simulated spectra</span></div>
+     <div id="sliders">
+      <label for="spacing"><span>层间距</span><span lang="en">Spacing</span></label>
+      <input id="spacing" type="range" min="25" max="70" step="1" value="47">
+      <button id="resetView" title="重置间距" data-tip="Reset spacing" aria-label="重置间距" data-label="Reset spacing"><svg class="i" aria-hidden="true"><use href="#reset"/></svg></button>
+     </div>
+     <div id="flat-note" hidden><span>共用强度坐标轴</span><span lang="en">Shared intensity axis</span></div>
+    </div>
+   </div>
+  </div>
+ </section>
+ <section id="gallery" class="wrap section">
+  <div class="heading">
+   <div><h2><span>示例图库</span><span lang="en">Example gallery</span></h2>
+   <p><span>选择一张图，直接用模拟数据试画。</span><span lang="en">Choose a figure to edit with simulated data.</span></p></div>
+   <div class="filters" role="group" aria-label="示例分类" data-label="Example categories">
+    <button data-filter="all" aria-pressed="true"><span>全部</span><span lang="en">All</span></button>
+    <button data-filter="spectra" aria-pressed="false"><span>光谱与衍射</span><span lang="en">Spectra &amp; XRD</span></button>
+    <button data-filter="fits" aria-pressed="false"><span>曲线拟合</span><span lang="en">Curve fits</span></button>
+    <button data-filter="errors" aria-pressed="false"><span>误差棒</span><span lang="en">Error bars</span></button>
+   </div>
+  </div>
+  <div id="plots" class="gallery"></div>
+ </section>
+ <section id="guide" class="section"><div class="wrap guide-wrap">
+  <div class="guide-left">
+   <h2><span>使用教程</span><span lang="en">Quick guide</span></h2>
+   <p><span>从第一列数据到第一张图。</span><span lang="en">From the first column to your first figure.</span></p>
+   <a id="manual" href="https://github.com/dfafgafa/Scientific-Plotting/blob/main/README.zh-CN.md" target="_blank" rel="noopener noreferrer" class="text-link"><svg class="i" aria-hidden="true"><use href="#book"/></svg><span>查看完整说明</span><span lang="en">Read the full guide</span><svg class="i" aria-hidden="true"><use href="#out"/></svg></a>
+  </div>
+  <div class="walkthrough">
+   <details open><summary><span>导入数据，核对 X、Y 列</span><span lang="en">Import data and check the X and Y columns</span></summary>
+    <div><p><span>点「导入或粘贴数据」。支持 CSV、TSV、TXT、XLSX、ASC、DPT、XYE、XY 和文本型 DAT。Excel 文件可以选择工作表。</span><span lang="en">Choose “Import or paste data”. Open a CSV, TSV, TXT, XLSX, ASC, DPT, XYE, XY or text DAT file. For an Excel workbook, select a sheet.</span></p>
+    <p><span>如果前两行是仪器说明，第 3 行才是列名，就把起始行设为 3，勾选「第一行是列名」。在预览中确认分隔符，点「下一步 · 设置数据列」，选择 X 和一个或多个 Y，再点「应用到画布」。</span><span lang="en">If the headers follow two lines of instrument notes, set the starting row to 3 and check “First row has headers”. Check the delimiter in the preview. Choose “Next · Set columns”, select X and one or more Y columns, then “Apply to canvas”.</span></p></div>
+   </details>
+   <details><summary><span>调整曲线、坐标轴和误差棒</span><span lang="en">Style curves, axes and error bars</span></summary>
+    <div><p><span>点一条曲线调整颜色、线宽和标记。点击坐标轴调整范围与刻度，拖动图例改变位置。要添加误差棒，在「设置 X、Y 和误差列」中为对应的 Y 选择绝对误差列。</span><span lang="en">Select a curve to change its color, stroke or markers. Click an axis to edit limits and ticks. Drag the legend to reposition it. Under “Set X, Y and error columns”, assign an absolute error column to each Y series.</span></p></div>
+   </details>
+   <details><summary><span>框选拟合范围，显示寿命参数表</span><span lang="en">Fit a range and show the lifetime table</span></summary>
+    <div><p><span>在二维图中选中曲线，点「自动拟合」选择线性、单指数或双指数模型。点「框选范围」后在图上横向拖动，再点「实测线 + 虚线拟合 + 参数表」。</span><span lang="en">Select a 2D curve and use “Curve fit” to choose a linear, single- or double-exponential model. Press “Select range”, drag horizontally, then choose “Data + dashed fit + parameter table”.</span></p>
+    <p><span>寿命与时间轴使用相同单位。拟合采用等权最小二乘，未校正仪器响应。请结合残差和实验条件选择模型。</span><span lang="en">Lifetimes use the time axis units. Fits use unweighted least squares without instrument response correction. Review residuals and experimental conditions before choosing a model.</span></p></div>
+   </details>
+   <details><summary><span>把多条光谱排成 3D 瀑布图</span><span lang="en">Arrange spectra in a 3D waterfall</span></summary>
+    <div><p><span>为同一个 X 轴勾选多个 Y 列，点「3D 瀑布图」。拖动画布空白处调整视角，右侧可改层间距、填色和透明度。所有曲线共用强度标尺。</span><span lang="en">Choose several Y columns for one X axis. Click “3D waterfall” and drag the background to change the view. Adjust spacing, fills and opacity in the panel. Curves share an intensity scale.</span></p></div>
+   </details>
+   <details><summary><span>导出图片，保留可编辑项目</span><span lang="en">Export a figure and save an editable project</span></summary>
+    <div><p><span>核对「图内英文」中的单位与样品名，点「导出图片」选择 SVG、PNG 或 TIFF。要继续编辑，请再点「保存项目」。生成的 .cn.json 文件包含原始数据，分享前请检查。</span><span lang="en">Check units and sample names in “Figure labels”. Select “Export figure” for SVG, PNG or TIFF. Use “Save project” to keep editing later. The .cn.json project contains the original data, so review it before sharing.</span></p></div>
+   </details>
+   <details><summary><span>断网时如何使用</span><span lang="en">Use the app offline</span></summary>
+    <div><p><span>把离线版 ZIP 下载到电脑并完整解压，用 Edge 打开解压后的 index.html。离线包会直接进入绘图器。导入数据和导出图片均可在本地完成。</span><span lang="en">Download the ZIP to your computer, extract all files, then open index.html in Edge. The offline package opens directly in the editor. Import data and export figures without a connection.</span></p>
+    <a class="text-link" href="Scientific-Plotting.zip" download="Scientific-Plotting.zip"><svg class="i" aria-hidden="true"><use href="#download"/></svg><span>下载离线版</span><span lang="en">Download offline</span></a></div>
+   </details>
+  </div>
+ </div></section>
+</main>
+<footer class="wrap">
+ <a class="logo" href="#top"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="10" fill="#334ec9"/><path d="M5 25C10 25 10 10 15 10S21 26 25 26Q29 26 31 18" stroke="white" fill="none" stroke-width="2.6"/><circle cx="25.5" cy="10" r="3" fill="#acf1de"/></svg><span>Scientific <b>Plotting</b></span></a>
+ <a class="text-link" href="editor.html" data-open><span>开始绘图</span><span lang="en">Start plotting</span><svg class="i" aria-hidden="true"><use href="#arrow"/></svg></a>
+</footer>
+<div hidden id="alert"></div>
+<script>(()=>{'use strict';
+const $=id=>document.getElementById(id), q=(s,r=document)=>r.querySelector(s), qa=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=x=>String(x).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const clip=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=n=>+n.toFixed(4), fmt=v=>String(+v.toPrecision(5));
+
+const colors=['#215bb4','#ce453c','#10866e','#8c4cba','#e48923','#193246','#b63076','#69727e'];
+const defaultFace='Times New Roman';
+const faces=['Arial',defaultFace,'Calibri','Cambria','Helvetica','Georgia','Verdana','Microsoft YaHei','SimSun','SimHei','KaiTi'];
+const ax=title=>({title,min:'',max:'',step:'',anchor:'',log:false,reverse:false,dec:'',dx:0,dy:0});
+function series(k,c,i,label){return {k,err:-1,name:label,color:c,show:true,type:'line',dash:'solid',width:1.55,shape:['circle','square','triangle','diamond'][i%4],size:5,open:false,eWidth:.9,cap:5}}
+function defaults(){return {fit:fitDefaults(),water:waterDefaults(),name:tr('未命名图形'),source:'示例',x:0,series:[],a:ax('X'),b:ax('Y'),title:'',face:defaultFace,labelSize:14,tickSize:11,legendSize:11,titleSize:15,bold:false,boldTick:false,titleX:0,titleY:0,grid:false,minor:1,frame:true,mirror:false,tick:'in',axisWidth:1.05,
+w:150,h:108,legend:true,lx:null,ly:null,legendBox:false,notes:[],preset:0,transparent:false,journal:''}}
+function sample(n){
+ let h=[],r=[],m=defaults();
+ if(n===0){
+  m.name='吸收光谱对比';h=['λ (nm)','Sample A','Sample B','Sample C'];m.a.title='Wavelength (nm)';m.b.title='Absorbance (a.u.)';Object.assign(m.a,{min:250,max:750,step:100});Object.assign(m.b,{min:0,max:1.2,step:.2,dec:1});
+  const peak=(x,c,w)=>Math.exp(-.5*((x-c)/w)**2);
+  for(let x=250;x<=750;x+=2)r.push([x,...[0,1,2].map(i=>rnd(.027+.011*i+(.28-.045*i)*peak(x,281+5*i,23)+(1.01-i*.208)*peak(x,401+i*31,39+i*4)+(.18+i*.01)*peak(x,494+21*i,47)+.002*Math.sin(x*.74+i)))]);
+ }else{
+  m.name='测量值与误差';h=['Time','Control','SD 1','Treatment','SD 2'];m.a.title='Time (min)';m.b.title='Response (%)';Object.assign(m.a,{min:0,max:60,step:10});Object.assign(m.b,{min:0,max:100,step:20});
+  for(let x=0;x<=60;x+=5)r.push([x,rnd(8+32*(1-Math.exp(-x/21))),2+x%3,rnd(8+79*(1-Math.exp(-x/18))),2.5+x%4]);
+ }
+ m.source='模拟数据';m.series=(n?[1,3]:[1,2,3]).map((k,i)=>({...series(k,colors[i],i,h[k]),...(n?{err:k+1,type:'both',open:i===0}:{})}));
+  if(n){m.lx=.19;m.ly=.105;Object.assign(m.a,{min:-3,max:63,anchor:0})}
+ return {m,d:{h,r}}
+}
+
+let m,d,geometry;const uiLang='en',tr=s=>s,journalFace=()=>defaultFace,figureLabel=s=>s;
+// Least squares on the original Y scale. The nonlinear search works in log(time constants).
+function regress(points,kind){
+ const n=points.length,order=kind==='two'?2:kind==='one'?1:0;
+ if(n<[3,5,7][order])throw Error(tr('有效点不足，此模型至少需要 ')+[3,5,7][order]+tr(' 个点。'));
+ const a=points.slice().sort((a,b)=>a[0]-b[0]),lo=a[0][0],hi=a[n-1][0],span=hi-lo;
+ const distinct=new Set(a.map(p=>p[0])).size;
+ if(!(span>0)||distinct<[2,4,6][order])throw Error(tr('不同的 X 值不足，请扩大区间。'));
+ const mean=a.reduce((v,r)=>v+r[1]/n,0),ys=Math.max(...a.map(r=>Math.abs(r[1]-mean)));
+ if(!ys||ys<Math.abs(mean)*1e-14)throw Error(tr('该区间内 Y 几乎不变，无法计算可靠的 R²。'));
+ const x=Float64Array.from(a,r=>(r[0]-lo)/span),y=Float64Array.from(a,r=>(r[1]-mean)/ys);
+ let predict,params,shift=0,note='';
+ if(!order){
+  const xm=x.reduce((v,p)=>v+p,0)/n;
+  let xx=0,xy=0;for(let i=0;i<n;i++){xx+=(x[i]-xm)**2;xy+=(x[i]-xm)*y[i]}
+  const slope=xy/xx*ys/span,intercept=mean-slope*(lo+xm*span);
+  predict=v=>mean+slope*((v-lo)-xm*span);
+  params={slope,intercept}
+ }else{
+  // At each candidate pair, project onto the constant and the centered exponential columns.
+  const u=new Float64Array(n),v=new Float64Array(n);
+  let dx=1;for(let i=1;i<n;i++)if(x[i]>x[i-1])dx=Math.min(dx,x[i]-x[i-1]);
+  const low=Math.log(Math.max(dx*.15,1e-9)),high=Math.log(50);
+  function trial(z){
+   const l=z[0],h=order===2?z[1]:0;
+   if(l<low||l>high||order===2&&(h>high||h-l<.008))return {z,rss:Infinity};
+   const t=Math.exp(l),s=Math.exp(h);
+   let mu=0,mv=0;
+   for(let i=0;i<n;i++){mu+=u[i]=Math.exp(-x[i]/t);if(order===2)mv+=v[i]=Math.exp(-x[i]/s)}
+   mu/=n;mv/=n;
+   let uu=0,uv=0,vv=0,uy=0,vy=0;
+   for(let i=0;i<n;i++){
+    const p=u[i]-mu,q=v[i]-mv;
+    uu+=p*p;uy+=p*y[i];uv+=p*q;vv+=q*q;vy+=q*y[i]
+   }
+   let det=uu*vv-uv*uv;
+   if(!uu||order===2&&!(det>1e-11*uu*vv))return {z,rss:Infinity};
+   const A=order===1?uy/uu:(uy*vv-vy*uv)/det,B=order===1?0:(vy*uu-uy*uv)/det,C=-A*mu-B*mv;
+   if(!(A>0)||order===2&&!(B>0))return {z,rss:Infinity};
+   let rss=0;for(let i=0;i<n;i++)rss+=(A*u[i]+B*v[i]+C-y[i])**2;
+   return {z,rss,A,B,C,t,s}
+  }
+  const byCost=(a,b)=>a.rss-b.rss;
+  // Multi-start simplex refinement. A different initial point for each lifetime.
+  function refine(start,delta){
+   const vs=[start];
+   for(let i=0;i<order;i++){
+    let z=start.z.slice();z[i]+=delta;
+    let trial1=trial(z);if(!isFinite(trial1.rss)){z=z.slice();z[i]-=2*delta;trial1=trial(z)}
+    vs.push(trial1)
+   }
+   for(let step=0;step<160;step++){
+    vs.sort(byCost);
+    const worst=vs[order],best=vs[0];
+    if(vs.slice(1).every(o=>o.z.every((p,j)=>Math.abs(p-best.z[j])<1e-9)))break;
+    const c=best.z.map((p,j)=>order===1?p:(p+vs[1].z[j])/2);
+    const stepTo=k=>trial(c.map((w,j)=>w+(w-worst.z[j])*k));
+    const r=stepTo(1);
+    if(r.rss<best.rss){let e=stepTo(2);vs[order]=e.rss<r.rss?e:r}
+    else if(r.rss<vs[order-1].rss)vs[order]=r;
+    else{
+     const t=stepTo(r.rss<worst.rss?.5:-.5);
+     if(t.rss<Math.min(worst.rss,r.rss))vs[order]=t;
+     else for(let j=1;j<=order;j++)vs[j]=trial(vs[j].z.map((w,k)=>(w+best.z[k])/2))
+    }
+   }
+   return vs.sort(byCost)[0]
+  }
+  const grid=[],count=order===1?35:22,dl=(high-low)/count;
+  for(let i=0;i<=count;i++){
+   if(order===1)grid.push(trial([low+i*dl]));
+   else for(let j=i+1;j<=count;j++)grid.push(trial([low+i*dl,low+j*dl]))
+  }
+  const seeds=grid.filter(c=>Number.isFinite(c.rss)).sort(byCost).slice(0,order===1?1:4);
+  if(!seeds.length)throw Error(tr('该区间不支持正振幅衰减，请从峰后开始或改用更简单的模型。'));
+  const best=seeds.map(t=>refine(t,dl*.28)).sort(byCost)[0];
+  const {A,B,C,t,s}=best,base=mean+C*ys,a1=A*ys,a2=B*ys,t1=t*span,t2=s*span;
+  if(best.z.some(p=>p-low<1e-4||high-p<1e-4)||order===2&&(s/t<1.04||Math.min(A,B)<1e-5*(A+B)))throw Error(tr('时间常数触及边界或两分量无法区分。请调整范围或改用单指数。'));
+  if(t<dx||s>1&&order===2||t>1)note=tr('存在短于采样间隔或长于观察窗口的寿命，估计可能不稳定。');
+  if(order===2&&(s/t<1.25||Math.min(A,B)<.01*(A+B)))note+=tr(' 两分量区分度较低，请同时检查单指数。');
+  if(Math.max(...a.map(p=>p[1]))-a[0][1]>ys*.15)note+=tr(' 选区可能含上升段。');
+  shift=Math.abs(lo/t1)>18?lo:0;
+  params={base,A1:a1*Math.exp((lo-shift)/t1),tau1:t1};
+  if(order===2)Object.assign(params,{A2:a2*Math.exp((lo-shift)/t2),tau2:t2});
+  predict=p=>base+a1*Math.exp(-(p-lo)/t1)+(order===2?a2*Math.exp(-(p-lo)/t2):0)
+ }
+ const rows=a.map(([p,q])=>{let v=predict(p);return [p,q,v,q-v]});
+ const sse=rows.reduce((s,r)=>s+r[3]**2,0),sst=rows.reduce((s,r)=>s+(r[1]-mean)**2,0);
+ let r2=1-sse/sst,rmse=Math.sqrt(sse/n);
+ if(![...Object.values(params),r2,rmse].every(Number.isFinite))throw Error(tr('数值范围过大，请换用其他单位。'));
+ const p=Object.keys(params).length,reduced=sse/(n-p),adjusted=1-(1-r2)*(n-1)/(n-p);
+ const se=parameterErrors(rows,params,shift,reduced);
+ if(!se)note+=tr(' 参数相关性过高，未报告标准误差。');
+ return {kind,n,lo,hi,params,shift,rows,predict,r2,rmse,note,se,reduced,adjusted}
+}
+// Local covariance for unweighted fits, via a column-scaled QR decomposition of the Jacobian.
+function parameterErrors(rows,par,shift,variance){
+ const names=Object.keys(par),p=names.length;
+ const cols=names.map(()=>new Float64Array(rows.length));
+ for(let i=0;i<rows.length;i++){
+  const x=rows[i][0],u=x-shift;
+  if(p===2){cols[0][i]=x;cols[1][i]=1;continue}
+  cols[0][i]=1;
+  for(let j=1;j<=(p-1)/2;j++){
+   const t=par['tau'+j],v=Math.exp(-u/t);
+   cols[j*2-1][i]=v;cols[j*2][i]=par['A'+j]*v*(u/t)/t
+  }
+ }
+ const dot=(a,b)=>{let sum=0;for(let i=0;i<a.length;i++)sum+=a[i]*b[i];return sum};
+ const R=names.map(()=>new Float64Array(p)),inv=names.map(()=>new Float64Array(p));
+ const norms=cols.map(c=>Math.sqrt(dot(c,c)));
+ for(let j=0;j<p;j++){
+  const v=cols[j];
+  if(!norms[j]||!Number.isFinite(norms[j]))return null;
+  for(let i=0;i<v.length;i++)v[i]/=norms[j];
+  for(let a=0;a<2;a++)for(let k=0;k<j;k++){
+   const proj=dot(cols[k],v);R[k][j]+=proj;
+   for(let i=0;i<v.length;i++)v[i]-=cols[k][i]*proj
+  }
+  R[j][j]=Math.sqrt(dot(v,v));if(!(R[j][j]>1e-10))return null;
+  for(let i=0;i<v.length;i++)v[i]/=R[j][j]
+ }
+ for(let j=0;j<p;j++)for(let i=j;i>=0;i--){
+  let v=+(i===j);for(let k=i+1;k<=j;k++)v-=R[i][k]*inv[k][j];
+  inv[i][j]=v/R[i][i]
+ }
+ const errors=inv.map((row,i)=>Math.sqrt(variance*dot(row,row))/norms[i]);
+ if(!errors.every(Number.isFinite))return null;
+ return Object.fromEntries(names.map((key,i)=>[key,errors[i]]))
+}
+
+
+function decayStyle(state,s){
+ Object.assign(state,{face:journalFace(state.journal),w:125,h:95.65,labelSize:15.5,tickSize:11.6,legendSize:10.5,bold:true,boldTick:true,tick:'out',minor:1,frame:true,axisWidth:1.9,grid:false,legend:false});
+ Object.assign(s,{type:'line',width:.72,dash:'solid',color:'#28b9fa'});
+ Object.assign(state.fit,{table:true,showKey:true,dashed:true,size:6.5,width:2.65,color:'#1722f7',posX:null,posY:null,keyX:null,keyY:null,equation:true,quality:true})
+}
+function parameterTable(g,s,L,T,R,B,W,H){
+ const f=m.fit,isLine=g.kind==='line',dual=g.kind==='two';
+ const short=(v)=>Math.abs(v)>=1e6||Math.abs(v)<1e-5&&v!==0?v.toExponential(4):v.toFixed(5).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'');
+ const label={base:'y0',A1:'A1',tau1:'t1',A2:'A2',tau2:'t2',slope:'Slope',intercept:'Intercept'};
+ const body=[['Model',isLine?'Linear':dual?'ExpDec2':'ExpDec1']];
+ if(f.equation){
+  const arg=g.shift===0?'x':'(x − x0)';
+  if(isLine)body.push(['Equation','y = kx + b']);
+  else body.push(['Equation','y = A1*exp(−'+arg+'/t1)'+(dual?' + A2*exp(−'+arg+'/t2)':''),'+ y0']);
+  if(g.shift)body.push(['x0',fitNumber(g.shift)])
+ }
+ const col=s.k<26?String.fromCharCode(65+s.k):String.fromCharCode(64+Math.floor(s.k/26))+String.fromCharCode(65+s.k%26);
+ body.push(['Plot',col]);
+ for(const [name,v] of Object.entries(g.params))body.push([label[name],short(v)+(g.se?'  ±  '+short(g.se[name]):'')]);
+ body.push(['Reduced Chi-Sqr',short(g.reduced)]);
+ if(f.quality)body.push(['R-Square (COD)',r2str(g.r2)],['Adj. R-Square',r2str(g.adjusted)]);
+ const n=body.reduce((sum,row)=>sum+row.length-1,0);
+ const fs=Math.min(f.size,(R-L)*.83/25.9,(B-T)*(f.showKey?.7:.92)/(n*1.37)),w=25.9*fs,rh=fs*1.37,h=n*rh;
+ const x=clip(f.posX===null?(isLine?L+6:R-(R-L)*.05-w):f.posX*W,0,W-w);
+ const y=clip(f.posY===null?Math.min(B-h-3,T+(f.showKey?(B-T)*.25:7)):f.posY*H,0,H-h);
+ geometry.fitBox={x,y,w,h};
+ const div=x+.315*w;
+ let svg='<g data-kind="fit" data-drag="formula"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent"/>';
+ function rule(x0,y0,x1,y1,tone='#aab0b4'){
+  svg+='<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'" stroke="'+tone+'" stroke-width=".36"/>'
+ }
+ function cell(u,v,msg,limit,anchor){
+  const size=fs*Math.min(1,limit/Math.max(1,widthOf(msg,fs)));
+  svg+='<text x="'+u+'" y="'+(v+size*.34)+'" text-anchor="'+anchor+'" font-size="'+size+'">'+esc(msg)+'</text>'
+ }
+ rule(x,y,x,y+h,'#151719');rule(div,y,div,y+h);
+ let top=y;
+ body.forEach(([heading,...values],i)=>{
+  rule(x,top,x+w,top,i?'#aab0b4':'#151719');
+  cell(x+1.5,top+rh*values.length*.5,heading,.315*w-3,'start');
+  values.forEach((v,j)=>cell((div+x+w)/2,top+(j+.5)*rh,v,.685*w-4,'middle'));
+  top+=rh*values.length
+ });
+ return svg+'</g>'
+}
+function fitKey(s,L,T,R,B,W,H){
+ const f=m.fit,fs=Math.min(m.legendSize,(R-L)*.07,(B-T)*.066);
+ const label=m.series.length>1?s.name:'Measured curve';
+ const sw=fs*2.45,tw=Math.max(widthOf(label,fs),widthOf('Fitted curve',fs)),w=sw+fs*.32+tw,h=fs*2.55;
+ let x=clip(f.keyX===null?R-w-(R-L)*.07:f.keyX*W,0,W-w);
+ let y=clip(f.keyY===null?T+(B-T)*.046:f.keyY*H,0,H-h);
+ geometry.keyBox={x,y,w,h};
+ let svg='<g data-kind="fit" data-drag="fitKey"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="transparent"/>';
+ for(let i=0;i<=1;i++){
+  const v=y+fs*(.66+1.29*i),t=i?f:s;
+  if(i||s.type!=='dots')svg+='<path d="M'+x+' '+v+'h'+sw+'" stroke-linecap="round" stroke="'+t.color+'" stroke-width="'+t.width+'" '+(i&&f.dashed?'stroke-dasharray="'+(f.width*1.9)+' '+(f.width*2.8)+'"':'')+'/>';
+  if(!i&&s.type!=='line')svg+=symbol(s.shape,x+sw/2,v,s.size/2,s.color,s.open,1);
+  svg+='<text x="'+(x+sw+fs*.3)+'" y="'+(v+.33*fs)+'" font-size="'+fs+'">'+esc(i?'Fitted curve':label)+'</text>'
+ }
+ return svg+'</g>'
+}
+
+function fitDefaults(){return {k:-1,kind:'line',table:false,showKey:false,dashed:false,keyX:null,keyY:null,min:'',max:'',equation:true,quality:true,color:'#c43b24',width:1.4,size:10,posX:null,posY:null}}
+const modelLabels={line:'线性拟合',one:'荧光寿命 · 单指数',two:'荧光寿命 · 双指数'};
+const fitNumber=(v,n=6)=>Number(v.toPrecision(n)).toString().replace(/e\+/,'e');
+const r2str=v=>v<1&&v>.999995?v.toPrecision(9):v.toFixed(5);
+let fitCache=null;
+function fitted(){
+ const f=m.fit,s=m.series.find(s=>s.k===f.k);
+ if(!s)return null;
+ const key=[uiLang,f.kind,f.min,f.max,m.x,s.k].join('|');
+ if(fitCache&&fitCache.d===d&&fitCache.key===key)return fitCache.result;
+ let result;
+ try{
+  if(f.min!==''&&f.max!==''&&f.min>=f.max)throw Error(tr('起点必须小于终点。'));
+  const points=d.r.filter(r=>r[m.x]!==null&&r[s.k]!==null&&(f.min===''||r[m.x]>=f.min)&&(f.max===''||r[m.x]<=f.max)).map(r=>[r[m.x],r[s.k]]);
+  result=regress(points,f.kind)
+ }catch(err){result={error:err.message}}
+ fitCache={d,key,result};return result
+}
+function fitText(g,showEq=true,showR=true){
+ let lines=[],p=g.params,F=v=>fitNumber(v,6),u=figureLabel(m.a.title,'X').match(/[(（]([^()（）]+)[)）]/)?.[1]||'';
+ if(showEq){
+  if(g.kind==='line')lines=['y = '+F(p.slope)+'x '+(p.intercept<0?'− ':'+ ')+F(Math.abs(p.intercept))];
+  else {
+   const arg=g.shift===0?'t':'(t '+(g.shift>0?'− ':'+ ')+F(Math.abs(g.shift))+')';
+   lines.push('I = '+F(p.base)+' + '+F(p.A1)+' exp(−'+arg+'/'+F(p.tau1)+')');
+   if(g.kind==='two')lines.push('     + '+F(p.A2)+' exp(−'+arg+'/'+F(p.tau2)+')');
+   lines.push((g.kind==='one'?'τ':'τ₁')+' = '+F(p.tau1)+' '+u+(g.kind==='two'?'     τ₂ = '+F(p.tau2)+' '+u:''))
+  }
+ }
+ if(showR)lines.push('R² = '+r2str(g.r2)+'     n = '+g.n);
+ return lines
+}
+function fitOverlay(X,Y,px,py,L,T,R,B,W,H,lx,ly,lw,lh,m){
+ const f=m.fit,g=fitted(),s=m.series.find(s=>s.k===f.k);
+ if(!s?.show||!g)return {svg:''};
+ if(g.error)return {svg:'',warn:g.error};
+ const a=Math.max(g.lo,Math.min(X.invert(0),X.invert(1))),b=Math.min(g.hi,Math.max(X.invert(0),X.invert(1)));
+ if(!(a<b))return {svg:'',warn:tr('当前坐标范围外有拟合结果。')};
+ let path='',move=true;
+ for(let i=0;i<=520;i++){
+  const x=m.a.log?a*(b/a)**(i/520):a+(b-a)*i/520,y=g.predict(x);
+  if(m.b.log&&y<=0){move=true;continue}
+  path+=(move?'M':'L')+px(x)+' '+py(y);move=false
+ }
+ let svg='<g data-kind="fit"><path clip-path="url(#plotregion)" d="'+path+'" fill="none" stroke="'+f.color+'" stroke-width="'+f.width+'" stroke-linejoin="round" stroke-linecap="round" '+(f.dashed?'stroke-dasharray="'+f.width*1.9+' '+f.width*2.8+'"':'')+'/></g>';
+ if(f.showKey)svg+=fitKey(s,L,T,R,B,W,H);
+ if(f.table)return {svg:svg+parameterTable(g,s,L,T,R,B,W,H),warn:g.note};
+ const lines=fitText(g,f.equation,f.quality);
+ if(lines.length){
+  const fs=Math.min(f.size,(R-L-18)/Math.max(...lines.map(t=>widthOf(t,1))),(B-T-14)/(lines.length*1.37));
+  const w=Math.max(...lines.map(t=>widthOf(t,fs)))+12,h=fs*1.37*lines.length+8;
+  const choices=[[R-w-5,T+5],[L+5,T+5],[R-w-5,B-h-5],[L+5,B-h-5]];
+  const weight=choices.map(([x,y])=>{
+   let score=m.legend&&x<lx+lw&&x+w>lx&&y<ly+lh&&y+h>ly?10000:0;
+   for(let s of m.series.filter(t=>t.show)){
+    const stride=Math.max(1,Math.floor(d.r.length/500));
+    for(let i=0;i<d.r.length;i+=stride){
+     let r=d.r[i];if(r[m.x]===null||r[s.k]===null)continue;
+     const u=px(r[m.x]),v=py(r[s.k]);if(u>x-3&&u<x+w+3&&v>y-3&&v<y+h+3)score++
+    }
+   }
+   return score
+  });
+  let [x,y]=choices[weight.indexOf(Math.min(...weight))];
+  if(f.posX!==null)x=clip(f.posX*W,0,W-w);
+  if(f.posY!==null)y=clip(f.posY*H,0,H-h);
+  Object.assign(geometry,{fitBox:{x,y,w,h}});
+  svg+='<g data-kind="fit" data-drag="formula"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" fill="'+(m.transparent?'transparent':'#fff')+'" opacity=".88"/>';
+  lines.forEach((line,i)=>{svg+='<text x="'+(x+6)+'" y="'+(y+4+fs*(1+i*1.37))+'" font-size="'+fs+'" fill="#18222e">'+esc(line)+'</text>'});
+  svg+='</g>'
+ }
+ return {svg,warn:g.note}
+}
+
+function waterDefaults(){return {on:false,depth:27,rise:51,opacity:94,fill:true,walls:true,guide:true,scale:true,reverse:false,order:'peak',palette:'rainbow'}}
+
+function waterfall(m=figureView()){
+ const w=m.water,W=m.w*72/25.4,H=m.h*72/25.4,ts=m.tickSize,fs=m.labelSize;
+ const valid=(v,c)=>Number.isFinite(v)&&(!c.log||v>0);
+ let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,n=0,skipped=0;
+ const curves=m.series.map((s,i)=>({...s,i,peak:-Infinity})).filter(s=>s.show);
+ if(!curves.length)throw Error(tr('请先显示至少一条曲线。'));
+ for(let s of curves)for(let r of d.r){
+  const x=r[m.x],y=r[s.k];if(!valid(x,m.a)||!valid(y,m.b)){skipped++;continue}
+  xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);
+  if(m.a.min!==''&&x<m.a.min||m.a.max!==''&&x>m.a.max)continue;
+  ymin=Math.min(ymin,y);ymax=Math.max(ymax,y);s.peak=Math.max(s.peak,y);n++
+ }
+ if(!n)throw Error(tr('当前范围内没有可绘制的点。'));
+ if(w.order==='peak')curves.sort((a,b)=>a.peak-b.peak);
+ if(w.reverse)curves.reverse();
+ const N=curves.length,xa={...m.a},ya={...m.b};
+ if(!xa.log&&xmin<xmax){if(xa.min==='')xa.min=xmin;if(xa.max==='')xa.max=xmax;if(xa.anchor==='')xa.anchor=0}
+ if(!ya.log&&!ya.reverse){
+  if(ya.min==='')ya.min=Math.min(0,ymin);if(ya.max==='')ya.max=ymax+Math.max(1e-90,ymax-ya.min)*.075;
+  if(ya.anchor==='')ya.anchor=0
+ }
+ const X=scale(xa,xmin,xmax,'X'),Y=scale(ya,ymin,ymax,'Y');
+ const T=(m.title?m.titleSize*1.55:0)+ts+3,B=H-ts*1.6-fs*1.7-6;
+ const rise=(B-T)*w.rise/100,ph=B-T-rise,step=rise/Math.max(N-1,1);
+ const ls=Math.min(m.legendSize,step*.85),nameW=Math.max(m.legend?Math.max(...curves.map(s=>widthOf(s.name,ls)))+13:6,w.scale?Math.max(...Y.ticks.map(t=>widthOf(t[1],ts*.86)))+10:6);
+ const L=Math.max(12,ts*1.7),end=W-nameW-fs*1.6-6,deep=(end-L)*w.depth/100,pw=end-deep-L,R=L+pw;
+ if(ph<24||pw<55||ls<2.4)throw Error(tr('三维画布太小，请增大图幅或减少系列。'));
+ const col=['#ce198d','#e83829','#f4771c','#e7a10b','#508924','#32ae40','#96c400','#edc719','#2437c5','#dd1820'];
+ const pair=(x,y)=>rnd(x)+','+rnd(y);
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+m.w+'mm" height="'+m.h+'mm" viewBox="0 0 '+W+' '+H+'" font-family="'+esc(m.face)+', Microsoft YaHei, sans-serif" fill="#17191e" role="img"><title>'+esc(m.title||m.name)+'</title>';
+ if(!m.transparent)svg+='<rect width="100%" height="100%" fill="white"/>';
+ function line(x,y,a,b,weight=m.axisWidth*.75,color='#222b36'){
+  svg+='<path d="M'+pair(x,y)+'L'+pair(a,b)+'" stroke="'+color+'" fill="none" stroke-width="'+weight+'"/>'
+ }
+ function txt(x,y,s,size,anchor='middle',angle=0,bold=false){
+  svg+='<text transform="translate('+rnd(x)+' '+rnd(y)+') rotate('+angle+')" y="'+rnd(.33*size)+'" text-anchor="'+anchor+'" font-weight="'+(bold?700:400)+'" font-size="'+size+'">'+esc(s)+'</text>'
+ }
+ function wall(points,fill){svg+='<polygon points="'+points.map(([x,y])=>pair(x,y)).join(' ')+'" fill="'+fill+'" stroke="#263341" stroke-width="'+m.axisWidth*.74+'"/>'}
+ wall([[L,B],[L+deep,B-rise],[end,B-rise],[R,B]],m.transparent?'none':'#fff');
+ wall([[L,B],[L,B-ph],[L+deep,T],[L+deep,B-rise]],w.walls?'#58bff2':'none');
+ wall([[L+deep,T],[end,T],[end,B-rise],[L+deep,B-rise]],w.walls?'#fff6c8':'none');
+ const xt=X.ticks.filter((_,i,v)=>i%Math.max(1,Math.ceil(v.length*ts*3.15/pw))===0);
+ const yt=Y.ticks.filter((_,i,v)=>i%Math.max(1,Math.ceil(v.length*ts*1.46/ph))===0).map(([v,t])=>[v,t.replace(/e([−\d]+)/,(_,exp)=>'×10'+exp.replace(/[−\d]/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹⁻'['0123456789−'.indexOf(c)]))]);
+ const light=(x,y,a,b)=>line(x,y,a,b,.38,'#94a3ae');
+ if(w.guide){
+  for(const [v] of xt){let x=L+X.fraction(v)*pw;light(x,B,x+deep,B-rise);light(x+deep,B-rise,x+deep,T)}
+  for(const [v] of yt){let y=B-Y.fraction(v)*ph;light(L,y,L+deep,y-rise);light(L+deep,y-rise,end,y-rise)}
+ }
+ const labelZ=Math.min(ts*.86,ph/Math.max(1,yt.length)*.8);
+ if(w.scale)for(const [v,s] of yt){
+  const y=B-rise-Y.fraction(v)*ph;
+  if(m.legend&&y>B-rise-ls*1.3)continue;
+  line(end-3,y,end,y);txt(end+4,y,s,labelZ,'start')
+ }
+ const zero=m.b.log?0:clip(Y.fraction(0),0,1);
+ for(let j=N-1;j>=0;j--){
+  const s=curves[j],f=N===1?0:j/(N-1),u=L+deep*f,v=B-rise*f;
+  const color=w.palette==='series'?s.color:col[Math.round(f*(col.length-1))];
+  if(w.guide){light(u,v,u,v-ph);light(u,v,u+pw,v)}
+  let lineD='',fillD='',run='',x0=0,x1=0;
+  function finish(){
+   if(!run)return;
+   lineD+=run;fillD+=run+'L'+pair(x1,v-zero*ph)+'L'+pair(x0,v-zero*ph)+'Z';run=''
+  }
+  for(const r of d.r){
+   const x=r[m.x],y=r[s.k];
+   if(!valid(x,m.a)||!valid(y,m.b)){finish();continue}
+   const frac=X.fraction(x);
+   if(frac< -1e-9||frac>1+1e-9){finish();continue}
+   x1=u+frac*pw;
+   if(!run)x0=x1;
+   run+=(run?'L':'M')+pair(x1,v-clip(Y.fraction(y),-100,101)*ph)
+  }
+  finish();
+  svg+='<defs><clipPath id="layer'+j+'"><rect x="'+(u-.4)+'" y="'+(v-ph-.5)+'" width="'+(pw+.8)+'" height="'+(ph+1)+'"/></clipPath></defs>';
+  svg+='<g data-kind="curve" data-id="'+s.i+'"><g clip-path="url(#layer'+j+')">';
+  if(w.fill)svg+='<path d="'+fillD+'" fill="'+color+'" opacity="'+(w.opacity/100)+'"/>';
+  svg+='<path d="'+lineD+'" stroke="'+color+'" stroke-width="'+s.width+'" stroke-linejoin="round" fill="none"/>';
+  svg+='</g>';
+  if(m.legend){line(u+pw,v,u+pw+3,v,.6);txt(u+pw+6,v,s.name,ls,'start')}
+  svg+='</g>'
+ }
+ svg+='<g data-kind="axis" data-id="a">';
+ for(const [v,s] of xt){
+  const x=L+X.fraction(v)*pw;line(x,B,x,B+3);txt(x,B+ts*.96,s,ts,'middle',0,m.boldTick)
+ }
+ svg+='</g><g data-kind="label" data-id="a" data-drag="a">';
+ txt(L+pw/2+m.a.dx,H-fs*.85+m.a.dy,m.a.title,fs,'middle',0,m.bold);
+ svg+='</g><g data-kind="label" data-id="b" data-drag="b">';
+ txt(W-fs*.93+m.b.dx,(T+B)/2+m.b.dy,m.b.title,Math.min(fs,fs*(B-T)/Math.max(1,widthOf(m.b.title,fs,m.bold))),'middle',-90,m.bold);
+ svg+='</g><g data-kind="label" data-id="title" data-drag="title">';
+ txt(W/2+m.titleX,m.titleSize*.9+m.titleY,m.title,m.titleSize,'middle',0,true);svg+='</g>';
+ m.notes.forEach((t,i)=>{svg+='<g data-kind="note" data-id="'+i+'" data-drag="note" fill="'+t.color+'">';txt(t.x*W,t.y*H,t.text,t.size,'middle',t.angle,t.bold);svg+='</g>'});
+ geometry={W,H,n,X,Y,L,R,T,B,pw,ph,water:true};
+ const alerts=[];if(ls<5&&m.legend)alerts.push(tr('层间标签较小，请增加画布高度或层间展开'));
+ if(skipped)alerts.push(tr('无效值已断线'));
+ $('alert').textContent=alerts.join(' · ');$('alert').hidden=!alerts.length;
+ return svg+'</svg>'
+}
+
+// Geometry is expressed in typographic points, independently of the preview scale.
+const measure=document.createElement('canvas').getContext('2d');
+function widthOf(s,size,bold=false){measure.font=(bold?'bold ':'')+size+'px "'+m.face+'", "Microsoft YaHei", sans-serif';return measure.measureText(s).width}
+function isWaveNumber(s){return /wave[\s-]*number|波数|cm\s*(?:\^?\s*[-−]\s*1|⁻¹)|1\s*\/\s*cm/i.test(s||'')}
+function niceStep(raw){
+ const base=10**Math.floor(Math.log10(raw));
+ return ([1,1.5,2,2.5,5,10].find(n=>n*base>=raw*(1-1e-10))||10)*base
+}
+function scale(conf,lo,hi,which,opts={}){
+ const log=conf.log,trans=log?Math.log10:x=>x,inv=log?x=>10**x:x=>x;
+ if(!Number.isFinite(lo)||!Number.isFinite(hi))throw Error(which+tr(' 轴没有可绘制的值'));
+ let a=trans(lo),b=trans(hi);
+ if(a===b){let pad=log?.5:Math.abs(a)*.12||1;a-=pad;b+=pad}
+ const autoLo=conf.min==='',autoHi=conf.max==='';
+ const ir=which==='X'&&!log&&isWaveNumber(conf.title)&&!opts.markers&&hi>lo;
+ if(!autoLo)a=trans(conf.min);
+ if(!autoHi)b=trans(conf.max);
+ const interval=b-a;
+ if(interval>0&&!log){
+  // A tick is not an axis limit. Round bounds on a finer grid than the tick spacing.
+  const q=ir?10**Math.floor(Math.log10(interval/100)):niceStep(interval/(which==='X'?70:25));
+  const pad=ir?0:interval*(which==='X'?(opts.markers ? .028 : .009):.04);
+  function outer(value,sign){
+   const near=Number((Math.round(value/q)*q).toPrecision(14));
+   if(ir&&near===value)return value;
+   const v=sign>0?Math.ceil((value+pad)/q-1e-10)*q:Math.floor((value-pad)/q+1e-10)*q;
+   const bound=Number(v.toPrecision(14));
+   return sign>0?Math.max(bound,value):Math.min(bound,value)
+  }
+  if(autoLo)a=outer(a,-1);
+  if(autoHi)b=outer(b,1)
+ }else if(log){
+  if(autoLo)a=Math.floor(a-interval*.035);
+  if(autoHi)b=Math.ceil(b+interval*.035)
+ }
+ if(!Number.isFinite(b-a)||b<=a)throw Error(which+tr(' 轴范围无效，请检查上下限及对数设置'));
+ const slots=ir?Math.min(9,Math.max(3,Math.floor((opts.width||270)/(m.tickSize*3.15)))):which==='Y'?8:6;
+ const step=log?Math.max(1,Math.ceil((b-a)/8)):conf.step||niceStep((b-a)/slots);
+ if(step<=0||!isFinite(step)||(b-a)/step>60)throw Error(which+tr(' 轴主刻度间距过小'));
+ const fraction=v=>conf.reverse?(b-trans(v))/(b-a):(trans(v)-a)/(b-a);
+ const invert=f=>inv(a+(conf.reverse?1-f:f)*(b-a));
+ const anchor=conf.anchor!==''?conf.anchor:autoLo?0:a;
+ const ticks=[],sub=[],start=log?Math.ceil(a):anchor+Math.ceil((a-anchor)/step-1e-10)*step;
+ if(!Number.isFinite(start)||(!log&&start>b))throw Error(which+tr(' 轴范围内没有主刻度，请调整刻度基准或间隔。'));
+ function tick(u){
+  let v=Math.abs(u)<step*1e-10&&!log?0:inv(u);
+  if(!Number.isFinite(v)||v===0&&log)return;
+  let label=conf.dec!==''?v.toFixed(conf.dec):String(+v.toPrecision(Math.min(15,Math.max(8,3+Math.floor(Math.log10(Math.abs(v)/step||1))))));
+  if(conf.dec===''&&v!==0&&(Math.abs(v)>=1e5||Math.abs(v)<1e-3))label=(+v.toPrecision(Math.min(15,Math.max(4,3+Math.floor(Math.log10(Math.abs(v)/step)))))).toExponential().replace('e+','e');
+  ticks.push([v,label.replaceAll('-','−')])
+ }
+ if(!log&&m.minor)for(let j=m.minor;j>0;j--){
+  const v=start-step*j/(m.minor+1);if(v>a+step*1e-8&&v<b)sub.push(v)
+ }
+ for(let i=0;i<=61;i++){
+  let u=start+i*step;if(u>b+step*1e-8)break;tick(u);
+  if(!log)for(let j=1;j<=m.minor;j++){const v=u+step*j/(m.minor+1);if(v<b-step*1e-8)sub.push(v)}
+ }
+ if(log&&m.minor)for(let p=Math.floor(a);p<b&&p<309;p++)for(let i=2;i<=9;i++){const u=p+Math.log10(i);if(u>a&&u<b)sub.push(inv(u))}
+ if(log&&ticks.length<=1){ticks.length=0;sub.length=0;for(let i=0;i<=4;i++)tick(a+(b-a)*i/4)}
+ if(ir&&autoLo&&autoHi&&conf.anchor===''&&conf.step===''){
+  // Keep the two measured ends legible even when e.g. 400 lies close to the 500 tick.
+  for(const endpoint of [a,b]){
+   const separation=Math.max(.44*step,(b-a)*m.tickSize*2.6/(opts.width||270));
+   for(let j=ticks.length-1;j>=0;j--)if(Math.abs(ticks[j][0]-endpoint)<separation)ticks.splice(j,1);
+   tick(endpoint)
+  }
+  ticks.sort((p,q)=>p[0]-q[0]);
+ }
+ return {ticks,sub,fraction,invert,min:inv(a),max:inv(b),step}
+}
+function symbol(kind,x,y,r,color,open,w){
+ const style=' fill="'+(open?'#fff':color)+'" stroke="'+color+'" stroke-width="'+Math.min(w,r*.5)+'"';
+ if(kind==='circle')return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'"'+style+'/>';
+ const xy=kind==='square'?[[-1,-1],[1,-1],[1,1],[-1,1]]:kind==='diamond'?[[0,-1.32],[1.18,0],[0,1.32],[-1.18,0]]:[[0,-1.25],[1.14,.85],[-1.14,.85]];
+ return '<polygon points="'+xy.map(([i,j])=>rnd(x+i*r)+','+rnd(y+j*r)).join(' ')+'"'+style+'/>';
+}
+function plot(m=figureView()){
+ if(m.water.on)return waterfall(m);
+ const W=m.w*72/25.4,H=m.h*72/25.4;
+ let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,skipped=0,errors=0,n=0;
+ let viewMin=Infinity,viewMax=-Infinity;
+ const visible=m.series.map((s,i)=>({...s,i})).filter(s=>s.show);
+ if(!visible.length)throw Error(tr('请在左侧至少显示一条数据系列'));
+ const valid=(v,c)=>v!==null&&Number.isFinite(v)&&(!c.log||v>0);
+ for(const s of visible){
+  for(const r of d.r){
+   const x=r[m.x],y=r[s.k],err=r[s.err];
+   if(!valid(x,m.a)||!valid(y,m.b)){skipped++;continue}
+   n++;xmin=Math.min(xmin,x);xmax=Math.max(xmax,x);
+   let dy=0;
+   if(s.err>=0){if(err!==null&&err>=0&&valid(y-err,m.b))dy=err;else errors++}
+   ymin=Math.min(ymin,y-dy);ymax=Math.max(ymax,y+dy)
+   if((m.a.min===''||x>=m.a.min)&&(m.a.max===''||x<=m.a.max)){
+    viewMin=Math.min(viewMin,y-dy);viewMax=Math.max(viewMax,y+dy)
+   }
+  }
+ }
+ if(!n)throw Error(tr('未找到有效的数值对。对数轴只显示正数。'));
+ const Y=scale(m.b,viewMin===Infinity?ymin:viewMin,viewMin===Infinity?ymax:viewMax,'Y');
+ const ts=m.tickSize,fs=m.labelSize,ls=m.legendSize;
+ const gap=m.tick==='out'?7:3, yTick=Math.max(...Y.ticks.map(t=>widthOf(t[1],ts,m.boldTick)));
+ const L=12+(m.b.title?fs*1.35:0)+yTick+gap;
+ const tableMode=m.fit.k!==-1&&m.fit.table&&m.fit.showKey&&visible.length===1&&m.fit.kind!=='line';
+ const T=(tableMode?H*.116:9+ts*.55)+(m.title?m.titleSize*1.5:0), B=H-(tableMode?4:10)-gap-ts*1.2-(m.a.title?1.3*fs:0),ph=B-T;
+ const colWidth=Math.max(...visible.map(s=>widthOf(s.name,ls)))+ls*3.86, rowsPerCol=clip(Math.floor(((ph-10)/ls-.6)/1.52),1,visible.length),lw=colWidth*Math.ceil(visible.length/rowsPerCol),lh=ls*(rowsPerCol*1.52+.6);
+ const outside=m.legend&&m.series.length>=5&&W-L-lw>145;
+ const X=scale(m.a,xmin,xmax,'X',{width:W-L-(outside?lw+12:14),markers:visible.some(s=>s.type!=='line')});
+ const R=W-Math.max(tableMode?W*.138:12,widthOf(X.ticks.at(m.a.reverse?0:-1)?.[1]||'',ts,m.boldTick)*.57+4,outside?lw+12:0),pw=R-L;
+ if(pw<60||ph<50)throw Error(tr('绘图区太小，请扩大画布或减小字号。'));
+ const px=v=>rnd(L+clip(X.fraction(v),-100,101)*pw),py=v=>rnd(B-clip(Y.fraction(v),-100,101)*ph);
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+m.w+'mm" height="'+m.h+'mm" viewBox="0 0 '+W+' '+H+'" font-family="'+esc(m.face)+', Microsoft YaHei, sans-serif" fill="#17191e" role="img"><title>'+esc(m.title||m.name)+'</title><defs><clipPath id="plotregion"><rect x="'+(L-.3)+'" y="'+(T-.3)+'" width="'+(pw+.6)+'" height="'+(ph+.6)+'"/></clipPath></defs>';
+ function line(x1,y1,x2,y2,w,color='#17191e',dash=''){svg+='<path d="M'+x1+' '+y1+'L'+x2+' '+y2+'" fill="none" stroke="'+color+'" stroke-width="'+w+'" '+dash+'/>'}
+ function textAt(x,y,t,size,bold=false,anchor='middle',angle=0){svg+='<text transform="translate('+rnd(x)+' '+rnd(y)+') rotate('+angle+')" y="'+rnd(.34*size)+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+(bold?700:400)+'">'+esc(t)+'</text>'}
+ function start(k,i='',drag=''){svg+='<g data-kind="'+k+'" data-id="'+i+'" '+(drag?'data-drag="'+drag+'"':'')+'>'}
+ function end(){svg+='</g>'}
+ const dash=s=>s.dash==='solid'?'':'stroke-dasharray="'+(s.dash==='dash'?'6 3':s.dash==='dot'?'1 3':'7 3 1 3')+'"';
+ if(!m.transparent)svg+='<rect width="100%" height="100%" fill="white"/>';
+ if(m.grid){for(const [v] of X.ticks)line(px(v),T,px(v),B,.55,'#d7dce3');for(const [v] of Y.ticks)line(L,py(v),R,py(v),.55,'#d7dce3')}
+ for(const s of visible){
+  let path='',bars='',marks='',move=true;
+  for(const r of d.r){
+   const x=r[m.x],y=r[s.k],err=r[s.err];
+   if(!valid(x,m.a)||!valid(y,m.b)){move=true;continue}
+   let u=px(x),v=py(y);
+   if(s.type!=='dots')path+=(move?'M':'L')+u+' '+v;
+   move=false;
+   if(u<L-.01||u>R+.01)continue;
+   if(s.err>=0&&err!==null&&err>=0&&valid(y-err,m.b)){
+    let a=py(y-err),b=py(y+err),c=s.cap/2;
+    bars+='M'+u+' '+a+'V'+b+'M'+(u-c)+' '+a+'h'+s.cap+'M'+(u-c)+' '+b+'h'+s.cap
+   }
+   if((s.type!=='line'||d.r.length===1)&&v>=T-.01&&v<=B+.01)marks+=symbol(s.shape,u,v,s.size/2,s.color,s.open,1)
+  }
+  start('curve',s.i);svg+='<g clip-path="url(#plotregion)">';
+  if(bars)svg+='<path d="'+bars+'" stroke="'+s.color+'" fill="none" stroke-width="'+s.eWidth+'"/>';
+  if(path)svg+='<path d="'+path+'" stroke="'+s.color+'" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="'+s.width+'" '+dash(s)+'/>';
+  if(path)svg+='<path data-hit="1" d="'+path+'" stroke="transparent" fill="none" stroke-width="7"/>';
+  end();svg+=marks;end()
+ }
+ const aw=m.axisWidth,sgn=m.tick==='in'?1:m.tick==='out'?-1:0;
+ start('axis','a');line(L,B,R,B,aw);if(m.frame)line(L,T,R,T,aw);
+ function xtick(v,len){let p=px(v);line(p,B,p,B-len*sgn,aw*.88);if(m.mirror&&m.frame)line(p,T,p,T+len*sgn,aw*.88)}
+ for(const [v,t] of X.ticks){xtick(v,5);textAt(px(v),B+gap+.65*ts,t,ts,m.boldTick)}
+ X.sub.forEach(v=>xtick(v,2.6));end();
+ start('axis','b');line(L,T,L,B,aw);if(m.frame)line(R,T,R,B,aw);
+ function ytick(v,len){let p=py(v);line(L,p,L+len*sgn,p,aw*.88);if(m.mirror&&m.frame)line(R,p,R-len*sgn,p,aw*.88)}
+ for(const [v,t] of Y.ticks){ytick(v,5);textAt(L-gap,py(v),t,ts,m.boldTick,'end')}
+ Y.sub.forEach(v=>ytick(v,2.6));end();
+ start('label','a','a');textAt((L+R)/2+m.a.dx,H-6-fs*.58+m.a.dy,m.a.title,fs,m.bold);end();
+ start('label','b','b');textAt(6+fs*.58+m.b.dx,(T+B)/2+m.b.dy,m.b.title,fs,m.bold,'middle',-90);end();
+ start('label','title','title');textAt((L+R)/2+m.titleX,m.titleSize*.8+5+m.titleY,m.title,m.titleSize,true);end();
+ const lx=m.lx===null?(outside?R+5:R-lw-6):m.lx*W,ly=m.ly===null?(outside?T+(ph-lh)/2:T+6):m.ly*H;
+ if(m.legend){
+  start('legend','','legend');svg+='<rect x="'+lx+'" y="'+ly+'" width="'+lw+'" height="'+lh+'" fill="'+(m.legendBox?'white':'transparent')+'" stroke="'+(m.legendBox?'#444':'none')+'" stroke-width=".6"/>';
+  visible.forEach((s,i)=>{
+   const y=ly+ls*((i%rowsPerCol)*1.52+1.06),left=lx+Math.floor(i/rowsPerCol)*colWidth;
+   if(s.type!=='dots')line(left+.48*ls,y,left+2.73*ls,y,s.width,s.color,dash(s));
+   if(s.type!=='line')svg+=symbol(s.shape,left+1.6*ls,y,s.size/2,s.color,s.open,1);
+   textAt(left+3.2*ls,y,s.name,ls,false,'start')
+  });end()
+ }
+ m.notes.forEach((t,i)=>{start('note',i,'note');svg+='<g fill="'+t.color+'">';textAt(t.x*W,t.y*H,t.text,t.size,t.bold,'middle',t.angle);end();end()});
+ geometry={W,H,X,Y,L,R,T,B,pw,ph,lx,ly,lw,lh,n};
+ let warnings=[];
+ if(m.fit.k!==-1){
+  const overlay=fitOverlay(X,Y,px,py,L,T,R,B,W,H,lx,ly,lw,lh,m);
+  svg+=overlay.svg;
+  if(overlay.warn)warnings.push(overlay.warn)
+ }
+ if(skipped)warnings.push(skipped+tr(' 个点因缺失、非数值或对数限制跳过，已断线'));
+ if(errors)warnings.push(errors+tr(' 条误差棒无效'));
+ if(m.legend&&(lx<0||ly<0||lx+lw>W+1||ly+lh>H+1))warnings.push(tr('图例超出画布'));
+ if((X.ticks.length-1)*Math.max(...X.ticks.map(t=>widthOf(t[1],ts,m.boldTick)+3))>pw || (Y.ticks.length-1)*ts*1.2>ph)warnings.push(tr('刻度过密，请调整间隔'));
+ if(widthOf(m.b.title,fs,m.bold)>H-6||widthOf(m.a.title,fs,m.bold)>W-10)warnings.push(tr('轴标题较长，请缩小字号'));
+ $('alert').textContent=warnings.join(' · ');$('alert').hidden=!warnings.length;
+ return svg+'</svg>'
+}
+
+// These are synthetic teaching examples. No raw measurements are embedded.
+const exampleNames=['waterfall','overlay','absorption','ftir','xrd','decay','linear','errors'];
+function demoProject(id){
+ const peak=(x,c,s)=>Math.exp(-.5*((x-c)/s)**2);
+ const round=x=>Number(x.toFixed(4));
+ const points=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+ if(id==='absorption'||id==='errors'){
+   const t=sample(id==='errors'?1:0);
+   t.m.w=150;t.m.h=101;t.m.tickSize=12;t.m.legendSize=12;t.m.labelSize=15;
+   t.m.series.forEach(s=>{s.width=2;s.size=6.2});
+   return t
+ }
+ const state=defaults(); const data={h:[],r:[]};
+ const graph=(name,x,y,colors,labels,rows)=>{
+   Object.assign(state,{name,source:'模拟数据',a:ax(x),b:ax(y),w:150,h:101,legend:colors.length>1,tickSize:12,labelSize:15,legendSize:12});
+   state.series=colors.map((c,i)=>series(i+1,c,i,labels[i]));
+   data.h=[x,...labels];data.r=rows
+ };
+ if(id==='waterfall'||id==='overlay'){
+   const labels=points(7,j=>'S'+(j+1));
+   graph('Emission spectra','Wavelength (nm)','Intensity (a.u.)',
+    ['#223cba','#266de6','#169daf','#00a082','#eeb42c','#ff7736','#dc3659'],labels,
+    points(401,j=>{
+     const x=450+j*.5;
+     return [x,...labels.map((_,i)=>round(.026+.003*i+(1+i*.39)*(.35*peak(x,484+i,4.2)+1.3*peak(x,541+i*1.16,5.4)+.16*peak(x,548+i*1.16,12)+.37*peak(x,582+i*1.35,4.6)+.24*peak(x,623-i,4.4))+.004*Math.sin(x*3+i)))]
+    }));
+   state.w=156;state.h=101;state.legendSize=12.5;
+   Object.assign(state.a,{min:450,max:650,step:50});
+   Object.assign(state.b,{min:0,max:6,step:2});
+   Object.assign(state.water,{on:id==='waterfall',depth:30,rise:47,walls:false,opacity:92,palette:'series'});
+ }else if(id==='decay'){
+   let seed=75203;
+   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)+.5)/4294967296;
+   graph('Fluorescence decay','Time (ms)','Intensity (a.u.)',['#28b9fa'],['Decay'],points(971,j=>{
+     const x=(120+j*4)/1000,base=6+5200*Math.exp(-x/.16)+3500*Math.exp(-x/.37);
+     const noise=Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand());
+     return [x,Math.max(0,Math.round(base+Math.sqrt(base)*noise))]
+   }));
+   Object.assign(state.a,{min:-.25,max:4.5,step:.5,anchor:0,dec:1});
+   Object.assign(state.b,{min:-500,max:5500,step:1000,anchor:0});
+   Object.assign(state.fit,{kind:'two',k:1,min:.12,max:4});
+   decayStyle(state,state.series[0]);
+ }else if(id==='linear'){
+   graph('Calibration curve','Concentration (µM)','Absorbance (a.u.)',['#354fc7'],['Standard'],
+    [0.031,.124,.233,.319,.436,.515,.64,.735,.809,.92,1.053].map((y,i)=>[i*2,y]));
+   Object.assign(state.a,{min:-1,max:21,anchor:0,step:5});
+   Object.assign(state.b,{min:0,max:1.2,anchor:0,step:.2,dec:1});
+   Object.assign(state.fit,{k:1,kind:'line',size:14,width:2,color:'#e2543d',posX:.145,posY:.126});
+   Object.assign(state.series[0],{type:'dots',size:8.5});
+ }else if(id==='xrd'){
+   const peaks=[[13.1,42,.12],[18.9,15,.21],[23.6,105,.17],[26.4,67,.14],[29.6,25,.2],[31.4,52,.13],[34.2,15,.11],[36.7,19,.15],[40.2,28,.13],[43.7,34,.15],[46.2,14,.16],[49.8,20,.11],[51.8,29,.14],[55.7,9,.2],[59.8,16,.12],[65.4,10,.11],[69.3,11,.23],[74.8,5,.15]];
+   graph('XRD pattern','2θ (°)','Intensity (a.u.)',['#8250bf'],['Sample'],points(1501,i=>{
+     const x=5+i*.05;
+     return [round(x),round(5+12*Math.exp(-x/14)+Math.sin(i*1.74)+1.23*Math.cos(5.86*i)+peaks.reduce((v,[c,a,w])=>v+a*peak(x,c,w),0))]
+   }));
+   Object.assign(state.a,{min:5,max:80,step:10,anchor:0});
+   Object.assign(state.b,{min:0,max:120,step:20});
+ }else if(id==='ftir'){
+   const bands=[[3380,11,115],[2932,9,44],[2858,4,35],[1724,41,21],[1620,9,27],[1511,21,18],[1453,24,21],[1375,10,24],[1265,39,28],[1171,28,20],[1113,38,21],[1038,51,28],[925,16,24],[815,29,18],[731,10,32],[615,35,26],[499,18,19]];
+   graph('FTIR spectrum','Wavenumber (cm⁻¹)','Transmittance (%)',['#068778'],['Sample'],points(1801,i=>{
+     const x=4000-i*2;
+     return [x,round(91+.8*Math.cos(x/119)+Math.sin(x*2.7)*(x<1750?1.4:.26)-bands.reduce((v,[c,a,w])=>v+a*peak(x,c,w),0))]
+   }));
+   Object.assign(state.a,{min:400,max:4000,reverse:true,step:500,anchor:0});
+   Object.assign(state.b,{min:30,max:100,step:10});
+ }else throw Error('Unknown example');
+ return {m:state,d:data}
+}
+
+const dictionary=[
+ ['absorption','spectra','紫外可见吸收光谱','UV–Vis absorption','比较三组样品的吸收峰','Compare three absorption spectra'],
+ ['decay','fits','荧光寿命拟合','Fluorescence lifetime','双指数衰减与参数表','Double exponential with fit statistics'],
+ ['xrd','spectra','XRD 衍射图','XRD pattern','查看衍射角与峰强度','Explore peak positions and intensity'],
+ ['ftir','spectra','红外透射光谱','FTIR spectrum','按波数从高到低排列','Plot wavenumbers in descending order'],
+ ['linear','fits','线性标准曲线','Linear calibration','显示回归方程和 R²','Display the fit equation and R²'],
+ ['errors','errors','时间序列与误差棒','Time series with error bars','为两条曲线分别指定误差列','Assign an error column to each series']
+];
+const langKey='scientific-plotting.language';
+let locale='zh',currentView='waterfall';
+function localSetting(){
+ try{return localStorage.getItem(langKey)}catch{return null}
+}
+function chart(id){
+ ({m,d}=demoProject(id));
+ if(id==='waterfall')m.water.rise=Number($('spacing').value);
+ return plot(m).replace(/<path data-hit="1"[^>]*\/>/g,'').replaceAll('plotregion',id+'-region')
+}
+const bi=(zh,en)=>'<span>'+zh+'</span><span lang="en">'+en+'</span>';
+function buildGallery(){
+ $('plots').innerHTML=dictionary.map(([id,group,zh,en,a,b])=>
+  '<a class="sample" data-id="'+id+'" data-group="'+group+'" data-open href="editor.html?demo='+id+'"><div class="figure" aria-hidden="true">'+chart(id)+'</div><div class="card-txt"><div><h3>'+bi(zh,en)+'</h3><p>'+bi(a,b)+'</p></div><svg class="i" aria-hidden="true"><use href="#out"/></svg></div></a>'
+ ).join('');
+ for(const button of qa('[data-filter]'))button.onclick=()=>{
+  for(const b of qa('[data-filter]'))b.setAttribute('aria-pressed',String(b===button));
+  for(const item of qa('.sample'))item.hidden=button.dataset.filter!=='all'&&item.dataset.group!==button.dataset.filter
+ }
+}
+function editorLink(id){
+ const params=new URLSearchParams({lang:locale});
+ if(id)params.set('demo',id);
+ if(id==='waterfall')params.set('rise',$('spacing').value);
+ return 'editor.html?'+params
+}
+function renderExample(){
+ const stacked=currentView==='waterfall';
+ $('stack').setAttribute('aria-pressed',String(stacked));
+ $('overlay').setAttribute('aria-pressed',String(!stacked));
+ $('sliders').hidden=!stacked;
+ $('flat-note').hidden=stacked;
+ $('stage').innerHTML=chart(currentView);
+ $('demo-open').setAttribute('href',editorLink(currentView))
+}
+function changeLocale(lang,remember=false){
+ locale=lang==='en'?'en':'zh';
+ const english=locale==='en';
+ document.documentElement.lang=english?'en':'zh-CN';
+ document.title=english?'Scientific Plotting · Spectra and curve fitting':'Scientific Plotting · 科研绘图';
+ for(const el of qa('[data-label]')){
+  if(!el.dataset.zhLabel)el.dataset.zhLabel=el.getAttribute('aria-label');
+  el.setAttribute('aria-label',english?el.dataset.label:el.dataset.zhLabel)
+ }
+ $('resetView').title=english?'Reset spacing':'重置间距';
+ $('manual').href='https://github.com/dfafgafa/Scientific-Plotting/blob/main/'+(english?'README.md':'README.zh-CN.md');
+ for(const el of qa('[data-open]'))el.setAttribute('href',editorLink(el.id==='demo-open'?currentView:el.dataset.id));
+ if(remember)try{localStorage.setItem(langKey,locale)}catch{}
+}
+function menu(expanded){
+ $('navigation').classList.toggle('on',expanded);
+ $('burger').setAttribute('aria-expanded',String(expanded))
+}
+$('burger').onclick=()=>menu(!$('navigation').classList.contains('on'));
+document.addEventListener('click',e=>{if(!e.target.closest('#burger'))menu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('navigation').classList.contains('on')){menu(false);$('burger').focus()}});
+$('locale').onclick=()=>changeLocale(locale==='zh'?'en':'zh',true);
+$('stack').onclick=()=>{currentView='waterfall';renderExample()};
+$('overlay').onclick=()=>{currentView='overlay';renderExample()};
+$('spacing').oninput=renderExample;
+$('resetView').onclick=()=>{$('spacing').value='47';renderExample()};
+buildGallery();renderExample();
+const requested=new URLSearchParams(location.search).get('lang');
+changeLocale(requested==='en'||requested==='zh'?requested:localSetting());
+window.addEventListener('pageshow',e=>{if(e.persisted){changeLocale(localSetting()||locale);renderExample()}});
+window.addEventListener('storage',e=>{if(e.key===langKey&&e.newValue)changeLocale(e.newValue)});
+for(const el of qa('details')){
+ // Native disclosure behavior also supports Enter and Space.
+ el.addEventListener('toggle',()=>{if(el.open)for(const other of qa('details[open]'))if(other!==el)other.open=false})
+}
+
+})();</script>
+</body></html>
